@@ -4,15 +4,30 @@
     android:padding="2dp" android:background="@color/widget_frame">
     <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1.65"
         android:orientation="vertical" android:gravity="center" android:padding="4dp" android:background="@color/widget_date_panel">
-        <TextView android:id="@+id/date" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
-            android:gravity="center" android:singleLine="true" android:ellipsize="end" android:text="2026年11月07日"
-            android:textColor="@color/widget_text" android:textSize="18sp" android:fontFamily="monospace" android:textStyle="bold" />
+        <ViewFlipper android:id="@+id/date_flipper" android:layout_width="match_parent" android:layout_height="0dp"
+            android:layout_weight="1" android:flipInterval="0" android:animateFirstView="false"
+            android:inAnimation="@anim/widget_fold_in" android:outAnimation="@anim/widget_fold_out">
+            <TextView android:id="@+id/date_a" android:layout_width="match_parent" android:layout_height="match_parent"
+                android:gravity="center" android:singleLine="true" android:ellipsize="end" android:text="2026年11月07日"
+                android:textColor="@color/widget_text" android:textSize="18sp" android:fontFamily="monospace" android:textStyle="bold" />
+            <TextView android:id="@+id/date_b" android:layout_width="match_parent" android:layout_height="match_parent"
+                android:gravity="center" android:singleLine="true" android:ellipsize="end" android:text="2026年11月07日"
+                android:textColor="@color/widget_text" android:textSize="18sp" android:fontFamily="monospace" android:textStyle="bold" />
+        </ViewFlipper>
         <TextView android:id="@+id/day_holiday" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:gravity="center" android:singleLine="true" android:text="土曜日"
             android:textColor="@color/widget_text" android:textSize="11sp" android:fontFamily="sans" />
     </LinearLayout>
     <TextView android:layout_width="2dp" android:layout_height="match_parent" android:background="@color/widget_divider" />
-    <TextView android:id="@+id/time" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
-        android:gravity="center" android:singleLine="true" android:text="18:18"
-        android:textColor="@color/widget_text" android:textSize="28sp" android:fontFamily="monospace" android:textStyle="bold" android:background="@color/widget_time_panel" />
+    <ViewFlipper android:id="@+id/time_flipper" android:layout_width="0dp" android:layout_height="match_parent"
+        android:layout_weight="1" android:flipInterval="0" android:animateFirstView="false"
+        android:inAnimation="@anim/widget_fold_in" android:outAnimation="@anim/widget_fold_out"
+        android:background="@color/widget_time_panel">
+        <TextView android:id="@+id/time_a" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:gravity="center" android:singleLine="true" android:text="18:18"
+            android:textColor="@color/widget_text" android:textSize="28sp" android:fontFamily="monospace" android:textStyle="bold" />
+        <TextView android:id="@+id/time_b" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:gravity="center" android:singleLine="true" android:text="18:18"
+            android:textColor="@color/widget_text" android:textSize="28sp" android:fontFamily="monospace" android:textStyle="bold" />
+    </ViewFlipper>
 </LinearLayout>
