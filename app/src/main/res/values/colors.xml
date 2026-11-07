@@ -1,0 +1,7 @@
+<resources>
+    <color name="widget_frame">#FFDADADA</color>
+    <color name="widget_date_panel">#FFF5F5F5</color>
+    <color name="widget_time_panel">#FFFFFFFF</color>
+    <color name="widget_text">#FF111111</color>
+    <color name="widget_divider">#FF333333</color>
+</resources>
