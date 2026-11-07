@@ -27,7 +27,8 @@ class FlipClockWidget : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         if (intent.action == Intent.ACTION_TIME_TICK || intent.action == Intent.ACTION_TIME_CHANGED ||
-            intent.action == Intent.ACTION_DATE_CHANGED || intent.action == Intent.ACTION_TIMEZONE_CHANGED || intent.action == ACTION_REFRESH) {
+            intent.action == Intent.ACTION_DATE_CHANGED || intent.action == Intent.ACTION_TIMEZONE_CHANGED ||
+            intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == ACTION_REFRESH) {
             val manager = AppWidgetManager.getInstance(context)
             updateAll(context, manager, manager.getAppWidgetIds(ComponentName(context, FlipClockWidget::class.java)))
             scheduleMinuteRefresh(context)
@@ -39,61 +40,103 @@ class FlipClockWidget : AppWidgetProvider() {
             val now = Date()
             val prefs = context.getSharedPreferences("clock", Context.MODE_PRIVATE)
             val wareki = prefs.getBoolean("wareki", false)
-            val locale = Locale.JAPAN
-            val dateText = if (wareki) {
-                val japaneseCalendarLocale = Locale("ja", "JP", "JP")
-                val fmt = SimpleDateFormat("GGGGy年M月d日", japaneseCalendarLocale)
-                fmt.format(now)
-            } else SimpleDateFormat("yyyy年MM月dd日", locale).format(now)
-            val days = arrayOf("日曜日", "月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日")
-            val day = Calendar.getInstance().get(Calendar.DAY_OF_WEEK) - 1
+            val locale = Locale.US
+            val dateDigits: String
+            val eraPrefix: String
+            if (wareki) {
+                val japaneseLocale = Locale("ja", "JP", "JP")
+                val japaneseCalendar = Calendar.getInstance(japaneseLocale).apply { time = now }
+                eraPrefix = when (japaneseCalendar.get(Calendar.ERA)) {
+                    0 -> "M"
+                    1 -> "T"
+                    2 -> "S"
+                    3 -> "H"
+                    else -> "R"
+                }
+                dateDigits = SimpleDateFormat("yyMMdd", japaneseLocale).format(now)
+            } else {
+                eraPrefix = "\""
+                dateDigits = SimpleDateFormat("yyMMdd", locale).format(now)
+            }
+            val dayText = SimpleDateFormat("EEE", Locale.US).format(now).uppercase(Locale.US)
             val holiday = HolidayRepository.nameFor(context, SimpleDateFormat("yyyy/M/d", Locale.US).format(now))
-            val dayText = if (holiday.isNullOrBlank()) days[day] else "${days[day]}・$holiday"
-            val time = SimpleDateFormat("HH:mm", locale).format(now)
+            val dayAndHoliday = if (holiday.isNullOrBlank()) dayText else "$dayText · $holiday"
+            val timeDigits = SimpleDateFormat("HHmm", locale).format(now)
+            val dateFlippers = intArrayOf(R.id.date_digit_0_flipper, R.id.date_digit_1_flipper, R.id.date_digit_2_flipper, R.id.date_digit_3_flipper, R.id.date_digit_4_flipper, R.id.date_digit_5_flipper)
+            val dateFirst = intArrayOf(R.id.date_digit_0_a, R.id.date_digit_1_a, R.id.date_digit_2_a, R.id.date_digit_3_a, R.id.date_digit_4_a, R.id.date_digit_5_a)
+            val dateSecond = intArrayOf(R.id.date_digit_0_b, R.id.date_digit_1_b, R.id.date_digit_2_b, R.id.date_digit_3_b, R.id.date_digit_4_b, R.id.date_digit_5_b)
+            val timeFlippers = intArrayOf(R.id.time_digit_0_flipper, R.id.time_digit_1_flipper, R.id.time_digit_2_flipper, R.id.time_digit_3_flipper)
+            val timeFirst = intArrayOf(R.id.time_digit_0_a, R.id.time_digit_1_a, R.id.time_digit_2_a, R.id.time_digit_3_a)
+            val timeSecond = intArrayOf(R.id.time_digit_0_b, R.id.time_digit_1_b, R.id.time_digit_2_b, R.id.time_digit_3_b)
             ids.forEach { id ->
                 val views = RemoteViews(context.packageName, R.layout.widget_clock)
                 val state = context.getSharedPreferences("widget_state_$id", Context.MODE_PRIVATE)
-                setFlippingText(views, state, "date", R.id.date_flipper, R.id.date_a, R.id.date_b, dateText)
-                setFlippingText(views, state, "time", R.id.time_flipper, R.id.time_a, R.id.time_b, time)
-                views.setTextViewText(R.id.day_holiday, dayText)
+                views.setTextViewText(R.id.era_prefix, eraPrefix)
+                dateDigits.forEachIndexed { index, char ->
+                    val digit = char.digitToIntOrNull() ?: 0
+                    setFlippingDigit(views, state, "date_$index", dateFlippers[index], dateFirst[index], dateSecond[index], digit)
+                }
+                timeDigits.forEachIndexed { index, char ->
+                    val digit = char.digitToIntOrNull() ?: 0
+                    setFlippingDigit(views, state, "time_$index", timeFlippers[index], timeFirst[index], timeSecond[index], digit)
+                }
+                views.setTextViewText(R.id.day_holiday, dayAndHoliday)
                 val open = PendingIntent.getActivity(context, 0, Intent(context, SettingsActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
                 views.setOnClickPendingIntent(R.id.time_flipper, open)
                 manager.updateAppWidget(id, views)
             }
         }
-        private fun setFlippingText(
+        private fun setFlippingDigit(
             views: RemoteViews,
             state: android.content.SharedPreferences,
             key: String,
             flipperId: Int,
             firstTextId: Int,
             secondTextId: Int,
-            value: String
+            digit: Int
         ) {
-            val storedValue = state.getString("${key}_value", null)
+            val storedValue = if (state.contains("${key}_value")) state.getInt("${key}_value", -1) else -1
             val currentSlot = state.getInt("${key}_slot", 0).coerceIn(0, 1)
-            if (storedValue == null) {
-                views.setTextViewText(firstTextId, value)
-                views.setTextViewText(secondTextId, value)
+            val drawable = digitDrawable(digit)
+            if (storedValue < 0) {
+                views.setImageViewResource(firstTextId, drawable)
+                views.setImageViewResource(secondTextId, drawable)
                 views.setDisplayedChild(flipperId, 0)
-                state.edit().putString("${key}_value", value).putInt("${key}_slot", 0).apply()
-            } else if (storedValue != value) {
+                state.edit().putInt("${key}_value", digit).putInt("${key}_slot", 0).apply()
+            } else if (storedValue != digit) {
                 val nextSlot = 1 - currentSlot
-                val nextTextId = if (nextSlot == 0) firstTextId else secondTextId
-                views.setTextViewText(nextTextId, value)
+                val nextImageId = if (nextSlot == 0) firstTextId else secondTextId
+                views.setImageViewResource(nextImageId, drawable)
                 views.setDisplayedChild(flipperId, nextSlot)
-                state.edit().putString("${key}_value", value).putInt("${key}_slot", nextSlot).apply()
+                state.edit().putInt("${key}_value", digit).putInt("${key}_slot", nextSlot).apply()
             } else {
-                val visibleTextId = if (currentSlot == 0) firstTextId else secondTextId
-                views.setTextViewText(visibleTextId, value)
+                val visibleImageId = if (currentSlot == 0) firstTextId else secondTextId
+                views.setImageViewResource(visibleImageId, drawable)
                 views.setDisplayedChild(flipperId, currentSlot)
             }
+        }
+        private fun digitDrawable(digit: Int): Int = when (digit) {
+            0 -> R.drawable.digit_0
+            1 -> R.drawable.digit_1
+            2 -> R.drawable.digit_2
+            3 -> R.drawable.digit_3
+            4 -> R.drawable.digit_4
+            5 -> R.drawable.digit_5
+            6 -> R.drawable.digit_6
+            7 -> R.drawable.digit_7
+            8 -> R.drawable.digit_8
+            else -> R.drawable.digit_9
         }
         private fun scheduleMinuteRefresh(context: Context) {
             val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             val intent = PendingIntent.getBroadcast(context, 331, Intent(context, FlipClockWidget::class.java).setAction(ACTION_REFRESH), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             val delay = 60_000L - (System.currentTimeMillis() % 60_000L)
-            alarm.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + delay, intent)
+            val triggerAt = SystemClock.elapsedRealtime() + delay
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+                alarm.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, intent)
+            } else {
+                alarm.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, intent)
+            }
         }
     }
 }
