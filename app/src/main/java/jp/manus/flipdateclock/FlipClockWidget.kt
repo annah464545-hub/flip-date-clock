@@ -81,7 +81,7 @@ private object HolidayRepository {
             var conn: HttpURLConnection? = null
             try {
                 conn = (URL(URL_CSV).openConnection() as HttpURLConnection).apply { connectTimeout = 12000; readTimeout = 12000 }
-                val data = conn.inputStream.bufferedReader(Charset.forName("MS932")).readLines().drop(1)
+                val data = conn.inputStream.bufferedReader(java.nio.charset.Charset.forName("MS932")).readLines().drop(1)
                 val editor = context.getSharedPreferences(PREF, 0).edit().clear()
                 data.forEach { line ->
                     val parts = line.split(',', limit = 2)
@@ -93,11 +93,10 @@ private object HolidayRepository {
                 }
                 editor.putLong("fetched_at", System.currentTimeMillis()).apply()
                 val manager = AppWidgetManager.getInstance(context)
-                updateAll(context, manager, manager.getAppWidgetIds(ComponentName(context, FlipClockWidget::class.java)))
+                FlipClockWidget.updateAll(context, manager, manager.getAppWidgetIds(ComponentName(context, FlipClockWidget::class.java)))
             } catch (_: Exception) {
                 // Keep the last successfully cached official dataset when offline.
             } finally { conn?.disconnect() }
         }
     }
-    private val Charset = java.nio.charset.Charset.forName("MS932")
 }
