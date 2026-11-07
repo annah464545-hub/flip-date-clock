@@ -52,12 +52,41 @@ class FlipClockWidget : AppWidgetProvider() {
             val time = SimpleDateFormat("HH:mm", locale).format(now)
             ids.forEach { id ->
                 val views = RemoteViews(context.packageName, R.layout.widget_clock)
-                views.setTextViewText(R.id.date, dateText)
+                val state = context.getSharedPreferences("widget_state_$id", Context.MODE_PRIVATE)
+                setFlippingText(views, state, "date", R.id.date_flipper, R.id.date_a, R.id.date_b, dateText)
+                setFlippingText(views, state, "time", R.id.time_flipper, R.id.time_a, R.id.time_b, time)
                 views.setTextViewText(R.id.day_holiday, dayText)
-                views.setTextViewText(R.id.time, time)
                 val open = PendingIntent.getActivity(context, 0, Intent(context, SettingsActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                views.setOnClickPendingIntent(R.id.time, open)
+                views.setOnClickPendingIntent(R.id.time_flipper, open)
                 manager.updateAppWidget(id, views)
+            }
+        }
+        private fun setFlippingText(
+            views: RemoteViews,
+            state: android.content.SharedPreferences,
+            key: String,
+            flipperId: Int,
+            firstTextId: Int,
+            secondTextId: Int,
+            value: String
+        ) {
+            val storedValue = state.getString("${key}_value", null)
+            val currentSlot = state.getInt("${key}_slot", 0).coerceIn(0, 1)
+            if (storedValue == null) {
+                views.setTextViewText(firstTextId, value)
+                views.setTextViewText(secondTextId, value)
+                views.setDisplayedChild(flipperId, 0)
+                state.edit().putString("${key}_value", value).putInt("${key}_slot", 0).apply()
+            } else if (storedValue != value) {
+                val nextSlot = 1 - currentSlot
+                val nextTextId = if (nextSlot == 0) firstTextId else secondTextId
+                views.setTextViewText(nextTextId, value)
+                views.setDisplayedChild(flipperId, nextSlot)
+                state.edit().putString("${key}_value", value).putInt("${key}_slot", nextSlot).apply()
+            } else {
+                val visibleTextId = if (currentSlot == 0) firstTextId else secondTextId
+                views.setTextViewText(visibleTextId, value)
+                views.setDisplayedChild(flipperId, currentSlot)
             }
         }
         private fun scheduleMinuteRefresh(context: Context) {
