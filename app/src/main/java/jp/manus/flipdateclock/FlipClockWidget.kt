@@ -74,7 +74,13 @@ class FlipClockWidget : AppWidgetProvider() {
             val dayText = SimpleDateFormat("EEE", Locale.US).format(now).uppercase(Locale.US)
             val holiday = HolidayRepository.nameFor(context, SimpleDateFormat("yyyy/M/d", Locale.US).format(now))
             val timeDigits = SimpleDateFormat("HHmm", locale).format(now)
-            val dayIds = intArrayOf(R.id.day_0, R.id.day_1, R.id.day_2)
+            val dayTextIds = intArrayOf(R.id.day_0, R.id.day_1, R.id.day_2)
+            val eraNodeIds = intArrayOf(R.id.era_cell_node_tl, R.id.era_cell_node_tr, R.id.era_cell_node_bl, R.id.era_cell_node_br, R.id.era_cell_node_ml, R.id.era_cell_node_mr, R.id.era_cell_node_center)
+            val dayNodeIds = arrayOf(
+                intArrayOf(R.id.day_0_cell_node_tl, R.id.day_0_cell_node_tr, R.id.day_0_cell_node_bl, R.id.day_0_cell_node_br, R.id.day_0_cell_node_ml, R.id.day_0_cell_node_mr, R.id.day_0_cell_node_center),
+                intArrayOf(R.id.day_1_cell_node_tl, R.id.day_1_cell_node_tr, R.id.day_1_cell_node_bl, R.id.day_1_cell_node_br, R.id.day_1_cell_node_ml, R.id.day_1_cell_node_mr, R.id.day_1_cell_node_center),
+                intArrayOf(R.id.day_2_cell_node_tl, R.id.day_2_cell_node_tr, R.id.day_2_cell_node_bl, R.id.day_2_cell_node_br, R.id.day_2_cell_node_ml, R.id.day_2_cell_node_mr, R.id.day_2_cell_node_center)
+            )
             val dateFlippers = intArrayOf(R.id.date_digit_0_flipper, R.id.date_digit_1_flipper, R.id.date_digit_2_flipper, R.id.date_digit_3_flipper, R.id.date_digit_4_flipper, R.id.date_digit_5_flipper)
             val dateFirst = intArrayOf(R.id.date_digit_0_a, R.id.date_digit_1_a, R.id.date_digit_2_a, R.id.date_digit_3_a, R.id.date_digit_4_a, R.id.date_digit_5_a)
             val dateSecond = intArrayOf(R.id.date_digit_0_b, R.id.date_digit_1_b, R.id.date_digit_2_b, R.id.date_digit_3_b, R.id.date_digit_4_b, R.id.date_digit_5_b)
@@ -84,7 +90,8 @@ class FlipClockWidget : AppWidgetProvider() {
             ids.forEach { id ->
                 val views = RemoteViews(context.packageName, R.layout.widget_clock)
                 val state = context.getSharedPreferences("widget_state_$id", Context.MODE_PRIVATE)
-                views.setImageViewResource(R.id.era_prefix, if (eraPrefix == "\"") R.drawable.glyph_quote else glyphDrawable(eraPrefix[0]))
+                views.setImageViewResource(R.id.era_prefix, glyph14Resource(eraPrefix.first()))
+                setSegmentNodes(views, eraPrefix.first(), eraNodeIds)
                 dateDigits.forEachIndexed { index, char ->
                     val digit = char.digitToIntOrNull() ?: 0
                     setFlippingDigit(views, state, "date_$index", dateFlippers[index], dateFirst[index], dateSecond[index], digit)
@@ -93,7 +100,10 @@ class FlipClockWidget : AppWidgetProvider() {
                     val digit = char.digitToIntOrNull() ?: 0
                     setFlippingDigit(views, state, "time_$index", timeFlippers[index], timeFirst[index], timeSecond[index], digit)
                 }
-                dayText.forEachIndexed { index, char -> views.setImageViewResource(dayIds[index], glyphDrawable(char)) }
+                dayText.forEachIndexed { index, character ->
+                    views.setImageViewResource(dayTextIds[index], glyph14Resource(character))
+                    setSegmentNodes(views, character, dayNodeIds[index])
+                }
                 views.setTextViewText(R.id.holiday_name, holiday.orEmpty())
                 views.setViewVisibility(R.id.holiday_name, if (holiday.isNullOrBlank()) android.view.View.GONE else android.view.View.VISIBLE)
                 val open = PendingIntent.getActivity(context, 0, Intent(context, SettingsActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -131,45 +141,55 @@ class FlipClockWidget : AppWidgetProvider() {
             }
         }
         private fun digitDrawable(digit: Int): Int = when (digit) {
-            0 -> R.drawable.digit_0
-            1 -> R.drawable.digit_1
-            2 -> R.drawable.digit_2
-            3 -> R.drawable.digit_3
-            4 -> R.drawable.digit_4
-            5 -> R.drawable.digit_5
-            6 -> R.drawable.digit_6
-            7 -> R.drawable.digit_7
-            8 -> R.drawable.digit_8
-            else -> R.drawable.digit_9
+            0 -> R.drawable.seg7_0
+            1 -> R.drawable.seg7_1
+            2 -> R.drawable.seg7_2
+            3 -> R.drawable.seg7_3
+            4 -> R.drawable.seg7_4
+            5 -> R.drawable.seg7_5
+            6 -> R.drawable.seg7_6
+            7 -> R.drawable.seg7_7
+            8 -> R.drawable.seg7_8
+            else -> R.drawable.seg7_9
         }
-        private fun glyphDrawable(character: Char): Int = when (character.uppercaseChar()) {
-            'A' -> R.drawable.glyph_a
-            'B' -> R.drawable.glyph_b
-            'C' -> R.drawable.glyph_c
-            'D' -> R.drawable.glyph_d
-            'E' -> R.drawable.glyph_e
-            'F' -> R.drawable.glyph_f
-            'G' -> R.drawable.glyph_g
-            'H' -> R.drawable.glyph_h
-            'I' -> R.drawable.glyph_i
-            'J' -> R.drawable.glyph_j
-            'K' -> R.drawable.glyph_k
-            'L' -> R.drawable.glyph_l
-            'M' -> R.drawable.glyph_m
-            'N' -> R.drawable.glyph_n
-            'O' -> R.drawable.glyph_o
-            'P' -> R.drawable.glyph_p
-            'Q' -> R.drawable.glyph_q
-            'R' -> R.drawable.glyph_r
-            'S' -> R.drawable.glyph_s
-            'T' -> R.drawable.glyph_t
-            'U' -> R.drawable.glyph_u
-            'V' -> R.drawable.glyph_v
-            'W' -> R.drawable.glyph_w
-            'X' -> R.drawable.glyph_x
-            'Y' -> R.drawable.glyph_y
-            'Z' -> R.drawable.glyph_z
-            else -> R.drawable.glyph_quote
+        private fun glyph14Resource(character: Char): Int = when (character.uppercaseChar()) {
+            'A' -> R.drawable.seg14_a
+            'B' -> R.drawable.seg14_b
+            'C' -> R.drawable.seg14_c
+            'D' -> R.drawable.seg14_d
+            'E' -> R.drawable.seg14_e
+            'F' -> R.drawable.seg14_f
+            'G' -> R.drawable.seg14_g
+            'H' -> R.drawable.seg14_h
+            'I' -> R.drawable.seg14_i
+            'J' -> R.drawable.seg14_j
+            'K' -> R.drawable.seg14_k
+            'L' -> R.drawable.seg14_l
+            'M' -> R.drawable.seg14_m
+            'N' -> R.drawable.seg14_n
+            'O' -> R.drawable.seg14_o
+            'P' -> R.drawable.seg14_p
+            'Q' -> R.drawable.seg14_q
+            'R' -> R.drawable.seg14_r
+            'S' -> R.drawable.seg14_s
+            'T' -> R.drawable.seg14_t
+            'U' -> R.drawable.seg14_u
+            'V' -> R.drawable.seg14_v
+            'W' -> R.drawable.seg14_w
+            'X' -> R.drawable.seg14_x
+            'Y' -> R.drawable.seg14_y
+            'Z' -> R.drawable.seg14_z
+            '"' -> R.drawable.seg14_quote
+            else -> R.drawable.seg14_quote
+        }
+        private fun setSegmentNodes(views: RemoteViews, character: Char, nodeIds: IntArray) {
+            val litNodes = when (character.uppercaseChar()) {
+                'U' -> setOf(4, 5)
+                else -> emptySet()
+            }
+            nodeIds.forEachIndexed { index, nodeId ->
+                views.setViewVisibility(nodeId, if (index in litNodes) android.view.View.VISIBLE else android.view.View.GONE)
+            }
         }
         private fun scheduleMinuteRefresh(context: Context) {
             val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
