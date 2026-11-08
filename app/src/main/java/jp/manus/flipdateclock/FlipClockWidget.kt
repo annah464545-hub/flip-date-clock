@@ -12,10 +12,11 @@ import android.widget.RemoteViews
 import java.net.HttpURLConnection
 import java.net.URL
 import java.text.SimpleDateFormat
-import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.concurrent.Executors
 
 class FlipClockWidget : AppWidgetProvider() {
@@ -56,16 +57,16 @@ class FlipClockWidget : AppWidgetProvider() {
             val dateDigits: String
             val eraPrefix: String
             if (wareki) {
-                val japaneseLocale = Locale("ja", "JP", "JP")
-                val japaneseCalendar = Calendar.getInstance(japaneseLocale).apply { time = now }
-                eraPrefix = when (japaneseCalendar.get(Calendar.ERA)) {
-                    1 -> "M"
-                    2 -> "T"
-                    3 -> "S"
-                    4 -> "H"
-                    else -> "R"
+                val localDate = now.toInstant().atZone(ZoneId.systemDefault()).toLocalDate()
+                val yearOfEra: Int
+                when {
+                    !localDate.isBefore(LocalDate.of(2019, 5, 1)) -> { eraPrefix = "R"; yearOfEra = localDate.year - 2018 }
+                    !localDate.isBefore(LocalDate.of(1989, 1, 8)) -> { eraPrefix = "H"; yearOfEra = localDate.year - 1988 }
+                    !localDate.isBefore(LocalDate.of(1926, 12, 25)) -> { eraPrefix = "S"; yearOfEra = localDate.year - 1925 }
+                    !localDate.isBefore(LocalDate.of(1912, 7, 30)) -> { eraPrefix = "T"; yearOfEra = localDate.year - 1911 }
+                    else -> { eraPrefix = "M"; yearOfEra = localDate.year - 1867 }
                 }
-                dateDigits = SimpleDateFormat("yyMMdd", japaneseLocale).format(now)
+                dateDigits = String.format(Locale.US, "%02d%02d%02d", yearOfEra % 100, localDate.monthValue, localDate.dayOfMonth)
             } else {
                 eraPrefix = "\""
                 dateDigits = SimpleDateFormat("yyMMdd", locale).format(now)

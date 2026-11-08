@@ -2,7 +2,7 @@
     <path android:fillColor="@color/widget_text" android:pathData="M16,8 L84,8 L76,20 L24,20 Z" />
     <path android:fillColor="@color/widget_text" android:pathData="M44,24 L56,24 L56,70 L50,76 L44,70 Z" />
     <path android:fillColor="@color/widget_text" android:pathData="M44,90 L50,84 L56,90 L56,136 L44,136 Z" />
-    <path android:fillColor="@color/widget_accent" android:pathData="M 11,18 A 5,5 0 1,0 21,18 A 5,5 0 1,0 11,18 Z" />
-    <path android:fillColor="@color/widget_accent" android:pathData="M 79,18 A 5,5 0 1,0 89,18 A 5,5 0 1,0 79,18 Z" />
-    <path android:fillColor="@color/widget_accent" android:pathData="M 45,80 A 5,5 0 1,0 55,80 A 5,5 0 1,0 45,80 Z" />
+    <path android:fillColor="@color/widget_text" android:pathData="M 11,18 A 5,5 0 1,0 21,18 A 5,5 0 1,0 11,18 Z" />
+    <path android:fillColor="@color/widget_text" android:pathData="M 79,18 A 5,5 0 1,0 89,18 A 5,5 0 1,0 79,18 Z" />
+    <path android:fillColor="@color/widget_text" android:pathData="M 45,80 A 5,5 0 1,0 55,80 A 5,5 0 1,0 45,80 Z" />
 </vector>

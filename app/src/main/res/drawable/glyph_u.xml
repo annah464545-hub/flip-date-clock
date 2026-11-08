@@ -5,4 +5,6 @@
     <path android:fillColor="@color/widget_text" android:pathData="M6,92 L18,84 L18,132 L16,144 L6,134 Z" />
     <path android:fillColor="@color/widget_text" android:pathData="M6,26 L16,16 L18,28 L18,76 L6,68 Z" />
 
+    <path android:fillColor="@color/widget_text" android:pathData="M 13,80 A 5,5 0 1,0 23,80 A 5,5 0 1,0 13,80 Z" />
+    <path android:fillColor="@color/widget_text" android:pathData="M 77,80 A 5,5 0 1,0 87,80 A 5,5 0 1,0 77,80 Z" />
 </vector>
