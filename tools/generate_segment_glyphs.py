@@ -14,7 +14,9 @@ SOURCE = ROOT / "assets" / "source-fonts"
 OUTPUT = ROOT / "app" / "src" / "main" / "res" / "drawable-nodpi"
 LIGHT_WEIGHT = 0.65
 REGULAR_WEIGHT = 1.0 - LIGHT_WEIGHT
-EM = 800
+# Keep decoded PNG bitmaps small for third-party launcher RemoteViews while
+# retaining enough resolution for typical 2x–3x Android display densities.
+EM = 240
 
 
 def blended_mask(light_path: Path, regular_path: Path, character: str, target_aspect: float) -> Image.Image:
