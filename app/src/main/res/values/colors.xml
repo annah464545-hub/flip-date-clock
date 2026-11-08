@@ -4,4 +4,5 @@
     <color name="widget_time_panel">#FFFFFFFF</color>
     <color name="widget_text">#FF111111</color>
     <color name="widget_divider">#FF333333</color>
+    <color name="widget_accent">#FFFF2638</color>
 </resources>

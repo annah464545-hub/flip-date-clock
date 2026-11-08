@@ -21,18 +21,30 @@ import java.util.concurrent.Executors
 class FlipClockWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         updateAll(context, manager, ids)
-        scheduleMinuteRefresh(context)
+        if (ids.isNotEmpty()) scheduleMinuteRefresh(context)
         HolidayRepository.refreshIfNeeded(context)
     }
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         if (intent.action == Intent.ACTION_TIME_TICK || intent.action == Intent.ACTION_TIME_CHANGED ||
             intent.action == Intent.ACTION_DATE_CHANGED || intent.action == Intent.ACTION_TIMEZONE_CHANGED ||
-            intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == ACTION_REFRESH) {
+            intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED || intent.action == ACTION_REFRESH) {
             val manager = AppWidgetManager.getInstance(context)
-            updateAll(context, manager, manager.getAppWidgetIds(ComponentName(context, FlipClockWidget::class.java)))
-            scheduleMinuteRefresh(context)
+            val ids = manager.getAppWidgetIds(ComponentName(context, FlipClockWidget::class.java))
+            if (ids.isNotEmpty()) {
+                updateAll(context, manager, ids)
+                scheduleMinuteRefresh(context)
+            } else {
+                cancelMinuteRefresh(context)
+            }
         }
+    }
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        appWidgetIds.forEach { context.getSharedPreferences("widget_state_$it", Context.MODE_PRIVATE).edit().clear().apply() }
+        if (AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, FlipClockWidget::class.java)).isEmpty()) cancelMinuteRefresh(context)
+    }
+    override fun onDisabled(context: Context) {
+        cancelMinuteRefresh(context)
     }
     companion object {
         private const val ACTION_REFRESH = "jp.manus.flipdateclock.REFRESH"
@@ -47,10 +59,10 @@ class FlipClockWidget : AppWidgetProvider() {
                 val japaneseLocale = Locale("ja", "JP", "JP")
                 val japaneseCalendar = Calendar.getInstance(japaneseLocale).apply { time = now }
                 eraPrefix = when (japaneseCalendar.get(Calendar.ERA)) {
-                    0 -> "M"
-                    1 -> "T"
-                    2 -> "S"
-                    3 -> "H"
+                    1 -> "M"
+                    2 -> "T"
+                    3 -> "S"
+                    4 -> "H"
                     else -> "R"
                 }
                 dateDigits = SimpleDateFormat("yyMMdd", japaneseLocale).format(now)
@@ -60,8 +72,8 @@ class FlipClockWidget : AppWidgetProvider() {
             }
             val dayText = SimpleDateFormat("EEE", Locale.US).format(now).uppercase(Locale.US)
             val holiday = HolidayRepository.nameFor(context, SimpleDateFormat("yyyy/M/d", Locale.US).format(now))
-            val dayAndHoliday = if (holiday.isNullOrBlank()) dayText else "$dayText · $holiday"
             val timeDigits = SimpleDateFormat("HHmm", locale).format(now)
+            val dayIds = intArrayOf(R.id.day_0, R.id.day_1, R.id.day_2)
             val dateFlippers = intArrayOf(R.id.date_digit_0_flipper, R.id.date_digit_1_flipper, R.id.date_digit_2_flipper, R.id.date_digit_3_flipper, R.id.date_digit_4_flipper, R.id.date_digit_5_flipper)
             val dateFirst = intArrayOf(R.id.date_digit_0_a, R.id.date_digit_1_a, R.id.date_digit_2_a, R.id.date_digit_3_a, R.id.date_digit_4_a, R.id.date_digit_5_a)
             val dateSecond = intArrayOf(R.id.date_digit_0_b, R.id.date_digit_1_b, R.id.date_digit_2_b, R.id.date_digit_3_b, R.id.date_digit_4_b, R.id.date_digit_5_b)
@@ -71,7 +83,7 @@ class FlipClockWidget : AppWidgetProvider() {
             ids.forEach { id ->
                 val views = RemoteViews(context.packageName, R.layout.widget_clock)
                 val state = context.getSharedPreferences("widget_state_$id", Context.MODE_PRIVATE)
-                views.setTextViewText(R.id.era_prefix, eraPrefix)
+                views.setImageViewResource(R.id.era_prefix, if (eraPrefix == "\"") R.drawable.glyph_quote else glyphDrawable(eraPrefix[0]))
                 dateDigits.forEachIndexed { index, char ->
                     val digit = char.digitToIntOrNull() ?: 0
                     setFlippingDigit(views, state, "date_$index", dateFlippers[index], dateFirst[index], dateSecond[index], digit)
@@ -80,7 +92,9 @@ class FlipClockWidget : AppWidgetProvider() {
                     val digit = char.digitToIntOrNull() ?: 0
                     setFlippingDigit(views, state, "time_$index", timeFlippers[index], timeFirst[index], timeSecond[index], digit)
                 }
-                views.setTextViewText(R.id.day_holiday, dayAndHoliday)
+                dayText.forEachIndexed { index, char -> views.setImageViewResource(dayIds[index], glyphDrawable(char)) }
+                views.setTextViewText(R.id.holiday_name, holiday.orEmpty())
+                views.setViewVisibility(R.id.holiday_name, if (holiday.isNullOrBlank()) android.view.View.GONE else android.view.View.VISIBLE)
                 val open = PendingIntent.getActivity(context, 0, Intent(context, SettingsActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
                 views.setOnClickPendingIntent(R.id.time_flipper, open)
                 manager.updateAppWidget(id, views)
@@ -127,6 +141,35 @@ class FlipClockWidget : AppWidgetProvider() {
             8 -> R.drawable.digit_8
             else -> R.drawable.digit_9
         }
+        private fun glyphDrawable(character: Char): Int = when (character.uppercaseChar()) {
+            'A' -> R.drawable.glyph_a
+            'B' -> R.drawable.glyph_b
+            'C' -> R.drawable.glyph_c
+            'D' -> R.drawable.glyph_d
+            'E' -> R.drawable.glyph_e
+            'F' -> R.drawable.glyph_f
+            'G' -> R.drawable.glyph_g
+            'H' -> R.drawable.glyph_h
+            'I' -> R.drawable.glyph_i
+            'J' -> R.drawable.glyph_j
+            'K' -> R.drawable.glyph_k
+            'L' -> R.drawable.glyph_l
+            'M' -> R.drawable.glyph_m
+            'N' -> R.drawable.glyph_n
+            'O' -> R.drawable.glyph_o
+            'P' -> R.drawable.glyph_p
+            'Q' -> R.drawable.glyph_q
+            'R' -> R.drawable.glyph_r
+            'S' -> R.drawable.glyph_s
+            'T' -> R.drawable.glyph_t
+            'U' -> R.drawable.glyph_u
+            'V' -> R.drawable.glyph_v
+            'W' -> R.drawable.glyph_w
+            'X' -> R.drawable.glyph_x
+            'Y' -> R.drawable.glyph_y
+            'Z' -> R.drawable.glyph_z
+            else -> R.drawable.glyph_quote
+        }
         private fun scheduleMinuteRefresh(context: Context) {
             val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             val intent = PendingIntent.getBroadcast(context, 331, Intent(context, FlipClockWidget::class.java).setAction(ACTION_REFRESH), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -137,6 +180,12 @@ class FlipClockWidget : AppWidgetProvider() {
             } else {
                 alarm.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, intent)
             }
+        }
+        private fun cancelMinuteRefresh(context: Context) {
+            val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            val intent = PendingIntent.getBroadcast(context, 331, Intent(context, FlipClockWidget::class.java).setAction(ACTION_REFRESH), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            alarm.cancel(intent)
+            intent.cancel()
         }
     }
 }
