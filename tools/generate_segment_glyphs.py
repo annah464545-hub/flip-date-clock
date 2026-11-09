@@ -1,132 +1,202 @@
 #!/usr/bin/env python3
-"""Generate app glyph masks by blending official DSEG Modern font weights.
+"""Generate app glyph masks from the official DSEG Modern fonts.
 
-The midpoint is intentionally Light-leaning: 65% Light outline coverage plus
-35% Regular outline coverage. DSEG14 assets retain natural proportions; DSEG7
-assets are horizontally fitted to the tall clock-cell ratio used by the app.
+* Weight: Light/Regular outline coverage is blended (Light 50% / Regular 50%).
+  Pixels covered only by the Regular outline become a semi-transparent rim,
+  which is the soft "shadow" edge seen on every segment.
+* Width: the empty side bearings of the font are cropped away and the glyph is
+  stretched to the cell, so characters are wider and the vertical strokes a bit
+  heavier than the plain font.
+* Apostrophe, slash, colon and the leg of "R" are drawn by hand, but with the
+  stroke thickness and shadow measured from the font's own "H" so they match
+  the neighbouring characters.
+
 Requires Pillow. Font inputs are copied unchanged under assets/source-fonts.
-
-The apostrophe, slash, colon and the leg of "R" are drawn by hand (they only
-take their design from the font): larger, cleaner shapes that read well in a
-small widget. Their canvas is 0.42 wide (14dp x ~33dp), so they span the same
-height as the digits.
 """
+import math
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "assets" / "source-fonts"
 OUTPUT = ROOT / "app" / "src" / "main" / "res" / "drawable-nodpi"
-LIGHT_WEIGHT = 0.65
+LIGHT_WEIGHT = 0.50
 REGULAR_WEIGHT = 1.0 - LIGHT_WEIGHT
 # Keep decoded PNG bitmaps small for third-party launcher RemoteViews while
-# retaining enough resolution for typical 2x–3x Android display densities.
+# retaining enough resolution for typical 2x-3x Android display densities.
 EM = 240
+SIDE_PAD = 8               # px kept on each side of the cropped glyph (EM=240)
+ASPECT_7 = 0.60            # digits (date cell 20dp x ~33dp)
+ASPECT_14 = 0.85           # letters / R / apostrophe
+ASPECT_NARROW = 0.42       # slash and colon (14dp wide, digit height)
+SS = 4                     # supersampling for hand-drawn glyphs
+# glyph extent of every DSEG glyph relative to the canvas centre (measured)
+GLYPH_LEFT, GLYPH_RIGHT = -74, 75
 
 
-def blended_mask(light_path: Path, regular_path: Path, character: str, target_aspect: float) -> Image.Image:
-    light = ImageFont.truetype(str(light_path), EM)
-    regular = ImageFont.truetype(str(regular_path), EM)
+def _fonts(family):
+    return (ImageFont.truetype(str(SOURCE / f"{family}Modern-Light.ttf"), EM),
+            ImageFont.truetype(str(SOURCE / f"{family}Modern-Regular.ttf"), EM))
+
+
+def blended_mask(family: str, character: str, target_aspect: float) -> Image.Image:
+    light, regular = _fonts(family)
     advances = (light.getlength(character), regular.getlength(character))
-    advance = max(advances)
-    side_pad = round(EM * 0.04)
-    canvas_width = round(advance) + side_pad * 2
+    canvas_width = round(max(advances)) + round(EM * 0.04) * 2
     masks = []
-    for font, glyph_advance in ((light, advances[0]), (regular, advances[1])):
+    for font, adv in ((light, advances[0]), (regular, advances[1])):
         image = Image.new("L", (canvas_width, EM), 0)
-        draw = ImageDraw.Draw(image)
-        x = (canvas_width - glyph_advance) / 2
-        # DSEG Modern Light and Regular share the same em-height and baseline.
-        draw.text((x, 0), character, font=font, fill=255)
+        ImageDraw.Draw(image).text(((canvas_width - adv) / 2, 0), character, font=font, fill=255)
         masks.append(image)
     alpha = Image.blend(masks[0], masks[1], REGULAR_WEIGHT)
-    target_width = max(1, round(EM * target_aspect))
-    resized = alpha.resize((target_width, EM), Image.Resampling.LANCZOS)
+    centre = canvas_width / 2
+    alpha = alpha.crop((round(centre + GLYPH_LEFT - SIDE_PAD), 0,
+                        round(centre + GLYPH_RIGHT + SIDE_PAD), EM))
+    resized = alpha.resize((round(EM * target_aspect), EM), Image.Resampling.LANCZOS)
     rgba = Image.new("RGBA", resized.size, (255, 255, 255, 0))
     rgba.putalpha(resized)
     return rgba
 
 
-def save_glyph(family: str, character: str, filename: str, target_aspect: float) -> None:
-    light = SOURCE / f"{family}Modern-Light.ttf"
-    regular = SOURCE / f"{family}Modern-Regular.ttf"
-    blended_mask(light, regular, character, target_aspect).save(OUTPUT / f"{filename}.png", optimize=True)
+def save_glyph(family, character, filename, aspect):
+    blended_mask(family, character, aspect).save(OUTPUT / f"{filename}.png", optimize=True)
 
 
-SS = 4  # supersampling factor for hand-drawn glyphs
-NARROW_ASPECT = 0.42  # 101x240: 14dp wide cell, same height as the digit cells
+# ---------------------------------------------------------------- measuring
+def _run(alpha, y, start, threshold):
+    """Length of the pixel run above threshold beginning at the first hit."""
+    xs = [x for x in range(start, alpha.width) if alpha.getpixel((x, y)) > threshold]
+    if not xs:
+        return 0, 0
+    x0 = xs[0]
+    x1 = x0
+    while x1 + 1 < alpha.width and alpha.getpixel((x1 + 1, y)) > threshold:
+        x1 += 1
+    return x0, x1 - x0 + 1
 
 
-def _finish(img: Image.Image, size) -> Image.Image:
-    alpha = img.resize(size, Image.Resampling.LANCZOS)
-    rgba = Image.new("RGBA", size, (255, 255, 255, 0))
-    rgba.putalpha(alpha)
+def stem_widths():
+    """(core, total) horizontal width of a vertical stroke of the 14-seg 'H'."""
+    alpha = blended_mask("DSEG14", "H", ASPECT_14).split()[3]
+    _, core = _run(alpha, 60, 0, 200)
+    _, total = _run(alpha, 60, 0, 20)
+    return core, total
+
+
+# ---------------------------------------------------- hand-drawn primitives
+class Layered:
+    """A hand-drawn glyph: a 'light' core plus a 'regular' shadow outline."""
+
+    def __init__(self, width):
+        self.size = (width, EM)
+        self.light = Image.new("L", (width * SS, EM * SS), 0)
+        self.regular = Image.new("L", (width * SS, EM * SS), 0)
+        self.core, self.total = stem_widths()
+        # Shadow = same shape, thicker by (total - core), pushed to lower-right.
+        self.grow = max(2, round((self.total - self.core) * 0.6))
+
+    def stroke(self, p0, p1, y0, y1, taper=0.0):
+        """Slanted stroke from p0 to p1 with horizontally cut ends.
+
+        Thickness is the font's stem thickness, measured perpendicular to the
+        stroke, so diagonals are as light as the vertical segments.
+        """
+        (x0, ya), (x1, yb) = p0, p1
+        angle = math.atan2(abs(x1 - x0), abs(yb - ya))
+        for img, extra, shift in ((self.light, 0, 0), (self.regular, self.grow, self.grow / 2)):
+            horiz = (self.core * 0.8 + extra) / math.cos(angle)  # diagonals look heavier: 80%
+            d = ImageDraw.Draw(img)
+            def x_at(y):
+                return x0 + (x1 - x0) * (y - ya) / (yb - ya) + shift
+            top = horiz * (1 + taper) / 2
+            bot = horiz * (1 - taper) / 2
+            pts = [(x_at(y0) - top, y0), (x_at(y0) + top, y0),
+                   (x_at(y1) + bot, y1), (x_at(y1) - bot, y1)]
+            d.polygon([(x * SS, y * SS) for x, y in pts], fill=255)
+
+    def dot(self, cx, cy, size):
+        for img, extra, shift in ((self.light, 0, 0), (self.regular, self.grow, self.grow / 2)):
+            s = size + extra
+            ImageDraw.Draw(img).rounded_rectangle(
+                [(cx - size / 2 + shift - (extra / 2 if False else 0)) * SS, (cy - size / 2) * SS,
+                 (cx - size / 2 + shift + s) * SS, (cy - size / 2 + s) * SS],
+                radius=2 * SS, fill=255)
+
+    def result(self):
+        alpha = Image.blend(self.light, self.regular, REGULAR_WEIGHT)
+        alpha = alpha.resize(self.size, Image.Resampling.LANCZOS)
+        rgba = Image.new("RGBA", self.size, (255, 255, 255, 0))
+        rgba.putalpha(alpha)
+        return rgba
+
+
+def quote_glyph():
+    g = Layered(round(EM * ASPECT_14))
+    cx = g.size[0] / 2
+    g.stroke((cx + 4, 4), (cx - 4, 92), 4, 92, taper=0.35)
+    return g.result()
+
+
+def slash_glyph():
+    g = Layered(round(EM * ASPECT_NARROW))
+    w = g.size[0]
+    m = g.core + g.grow + 2
+    g.stroke((w - m, 2), (m, 238), 2, 238)
+    return g.result()
+
+
+def colon_glyph():
+    g = Layered(round(EM * ASPECT_NARROW))
+    cx = g.size[0] / 2 - g.grow / 2
+    size = g.core * 1.5
+    for cy in (64, 176):
+        g.dot(cx, cy, size)
+    return g.result()
+
+
+def r_glyph():
+    """DSEG14 R with the right leg redrawn longer, down to the baseline."""
+    base = blended_mask("DSEG14", "R", ASPECT_14)
+    alpha = base.split()[3]
+    w, h = alpha.size
+    # locate stem and bowl to place the leg
+    stem_x, stem_core = _run(alpha, 200, 0, 200)
+    right = max(x for x in range(w) if alpha.getpixel((x, 60)) > 200)
+    centre_x = w / 2 + 2
+    bar_y = max(y for y in range(h) if alpha.getpixel((int(centre_x - 20), y)) > 200 and y < 150)
+    ImageDraw.Draw(alpha).rectangle([stem_x + stem_core + 14, bar_y + 3, w, h], fill=0)
+    layers = Layered(w)
+    layers.stroke((centre_x, bar_y - 6), (right - 4, 238), bar_y - 6, 238)
+    leg = layers.result().split()[3]
+    out = Image.new("L", (w, h), 0)
+    out.paste(alpha)
+    out = Image.composite(Image.new("L", (w, h), 255), out, Image.eval(leg, lambda v: 255 if v > 250 else 0))
+    # keep semi-transparent shadow of the leg too
+    out = Image.merge("L", [Image.fromarray(__import__("numpy").maximum(
+        __import__("numpy").array(out), __import__("numpy").array(leg)))]) if False else _lighten(out, leg)
+    rgba = Image.new("RGBA", (w, h), (255, 255, 255, 0))
+    rgba.putalpha(out)
     return rgba
 
 
-def _poly(draw: ImageDraw.ImageDraw, points) -> None:
-    draw.polygon([(x * SS, y * SS) for x, y in points], fill=255)
-
-
-def quote_glyph() -> Image.Image:
-    """Apostrophe: one tapered, slightly leaning stroke at the top of the cell."""
-    size = (round(EM * 0.90), EM)
-    img = Image.new("L", (size[0] * SS, size[1] * SS), 0)
-    d = ImageDraw.Draw(img)
-    _poly(d, [(102, 4), (126, 4), (118, 92), (107, 92)])
-    return _finish(img, size)
-
-
-def slash_glyph() -> Image.Image:
-    """Slash: a full-height, digit-weight diagonal stroke."""
-    size = (round(EM * NARROW_ASPECT), EM)
-    img = Image.new("L", (size[0] * SS, size[1] * SS), 0)
-    d = ImageDraw.Draw(img)
-    _poly(d, [(6, 236), (24, 236), (95, 4), (77, 4)])
-    return _finish(img, size)
-
-
-def colon_glyph() -> Image.Image:
-    """Colon: two square dots set far apart (top and bottom third)."""
-    size = (round(EM * NARROW_ASPECT), EM)
-    img = Image.new("L", (size[0] * SS, size[1] * SS), 0)
-    d = ImageDraw.Draw(img)
-    cx = size[0] / 2
-    for cy in (62, 178):
-        d.rounded_rectangle(
-            [(cx - 12) * SS, (cy - 12) * SS, (cx + 12) * SS, (cy + 12) * SS],
-            radius=4 * SS, fill=255)
-    return _finish(img, size)
-
-
-def r_glyph() -> Image.Image:
-    """DSEG14 R with the right leg redrawn longer, down to the baseline."""
-    light = SOURCE / "DSEG14Modern-Light.ttf"
-    regular = SOURCE / "DSEG14Modern-Regular.ttf"
-    base = blended_mask(light, regular, "R", 0.90)
-    alpha = base.split()[3]
-    w, h = alpha.size
-    # Erase the original short leg (below the bowl, right of the stem).
-    ImageDraw.Draw(alpha).rectangle([60, 140, w, h], fill=0)
-    big = alpha.resize((w * SS, h * SS), Image.Resampling.LANCZOS)
-    d = ImageDraw.Draw(big)
-    _poly(d, [(104, 118), (124, 118), (130, 134), (176, 226), (168, 238), (154, 238), (108, 140)])
-    return _finish(big, (w, h))
+def _lighten(a, b):
+    from PIL import ImageChops
+    return ImageChops.lighter(a, b)
 
 
 def main() -> None:
     OUTPUT.mkdir(parents=True, exist_ok=True)
     for character in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
-        save_glyph("DSEG14", character, f"seg14_{character.lower()}", 0.90)
+        save_glyph("DSEG14", character, f"seg14_{character.lower()}", ASPECT_14)
+    for character in "0123456789":
+        save_glyph("DSEG7", character, f"seg7_{character}", ASPECT_7)
     # Hand-drawn glyphs (override the plain font versions of R, ' / :).
     r_glyph().save(OUTPUT / "seg14_r.png", optimize=True)
     quote_glyph().save(OUTPUT / "seg14_quote.png", optimize=True)
     slash_glyph().save(OUTPUT / "seg14_slash.png", optimize=True)
     colon_glyph().save(OUTPUT / "seg14_colon.png", optimize=True)
-    for character in "0123456789":
-        # Tall, narrow 7-segment proportions match the existing clock cells.
-        save_glyph("DSEG7", character, f"seg7_{character}", 0.60)
-    print(f"Created 39 glyph masks at {OUTPUT} (Light {LIGHT_WEIGHT:.0%} / Regular {REGULAR_WEIGHT:.0%}).")
+    core, total = stem_widths()
+    print(f"Created 39 glyph masks (stem core {core}px / total {total}px).")
 
 
 if __name__ == "__main__":
