@@ -38,6 +38,9 @@ class FlipClockWidget : AppWidgetProvider() {
             action == Intent.ACTION_DATE_CHANGED || action == Intent.ACTION_TIMEZONE_CHANGED ||
             action == Intent.ACTION_BOOT_COMPLETED || action == Intent.ACTION_MY_PACKAGE_REPLACED ||
             action == ACTION_REFRESH || action == ACTION_WATCHDOG) {
+            if (action == Intent.ACTION_BOOT_COMPLETED || action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+                KeepAliveService.startIfEnabled(context)
+            }
             // ① まず次の分の更新と見張り役を予約し直す。これが「時間が止まる」不具合の対策の核心。
             scheduleMinuteRefresh(context)
             scheduleWatchdog(context)
@@ -68,6 +71,17 @@ class FlipClockWidget : AppWidgetProvider() {
     companion object {
         private const val ACTION_REFRESH = "jp.manus.flipdateclock.REFRESH"
         private const val ACTION_WATCHDOG = "jp.manus.flipdateclock.WATCHDOG"
+        /** 予約を張り直して、今すぐ描画する（設定画面を開いたとき・常駐サービスの毎分更新で使用）。 */
+        fun kick(context: Context) {
+            scheduleMinuteRefresh(context)
+            scheduleWatchdog(context)
+            try {
+                val manager = AppWidgetManager.getInstance(context)
+                val ids = manager.getAppWidgetIds(ComponentName(context, FlipClockWidget::class.java))
+                if (ids.isNotEmpty()) updateAll(context, manager, ids)
+            } catch (_: Exception) { }
+        }
+
         fun updateAll(context: Context, manager: AppWidgetManager, ids: IntArray) {
             val now = Date()
             val prefs = context.getSharedPreferences("clock", Context.MODE_PRIVATE)
@@ -110,8 +124,12 @@ class FlipClockWidget : AppWidgetProvider() {
                 intArrayOf(R.id.day_1_cell_node_tl, R.id.day_1_cell_node_tr, R.id.day_1_cell_node_bl, R.id.day_1_cell_node_br, R.id.day_1_cell_node_ml, R.id.day_1_cell_node_mr, R.id.day_1_cell_node_center),
                 intArrayOf(R.id.day_2_cell_node_tl, R.id.day_2_cell_node_tr, R.id.day_2_cell_node_bl, R.id.day_2_cell_node_br, R.id.day_2_cell_node_ml, R.id.day_2_cell_node_mr, R.id.day_2_cell_node_center)
             )
+            // めくる速さ（設定画面）：速さごとに別のレイアウト（アニメーション時間が違う）を使う
+            val speed = prefs.getInt("flip_speed", 2).coerceIn(0, 4)
+            val layoutId = if (speed == 2) R.layout.widget_clock
+                else context.resources.getIdentifier("widget_clock_s$speed", "layout", context.packageName)
             ids.forEach { id ->
-                val views = RemoteViews(context.packageName, R.layout.widget_clock)
+                val views = RemoteViews(context.packageName, layoutId)
                 val state = context.getSharedPreferences("widget_state_$id", Context.MODE_PRIVATE)
                 views.setImageViewResource(R.id.era_prefix, glyph14Resource(eraPrefix.first()))
                 setSegmentNodes(views, eraPrefix.first(), eraNodeIds)
@@ -164,6 +182,7 @@ class FlipClockWidget : AppWidgetProvider() {
             val fb = idOf(context, "${prefix}_fb")
             val ftChild = intArrayOf(idOf(context, "${prefix}_ft0"), idOf(context, "${prefix}_ft1"))
             val fbChild = intArrayOf(idOf(context, "${prefix}_fb0"), idOf(context, "${prefix}_fb1"))
+            val panel = context.getColor(if (prefix.startsWith("date")) R.color.widget_date_panel else R.color.widget_time_panel)
             val newTop = halfDrawable(context, digit, "t")
             val newBottom = halfDrawable(context, digit, "b")
             if (storedValue >= 0 && storedValue != digit) {
@@ -171,7 +190,10 @@ class FlipClockWidget : AppWidgetProvider() {
                 val nextSlot = 1 - currentSlot
                 views.setImageViewResource(top, newTop)
                 views.setImageViewResource(bot, halfDrawable(context, storedValue, "b"))
+                // 古い上半分の羽根は背景つき（下の新しい上半分を隠して畳まれる）。次に表示される側は透明。
+                views.setInt(ftChild[currentSlot], "setBackgroundColor", panel)
                 views.setImageViewResource(ftChild[nextSlot], R.drawable.glyph_blank)
+                views.setInt(ftChild[nextSlot], "setBackgroundColor", 0)
                 views.setDisplayedChild(ft, nextSlot)
                 views.setImageViewResource(fbChild[nextSlot], newBottom)
                 views.setDisplayedChild(fb, nextSlot)
@@ -183,6 +205,8 @@ class FlipClockWidget : AppWidgetProvider() {
                 views.setImageViewResource(bot, newBottom)
                 views.setImageViewResource(ftChild[0], newTop)
                 views.setImageViewResource(ftChild[1], newTop)
+                views.setInt(ftChild[0], "setBackgroundColor", 0)
+                views.setInt(ftChild[1], "setBackgroundColor", 0)
                 views.setImageViewResource(fbChild[0], newBottom)
                 views.setImageViewResource(fbChild[1], newBottom)
                 if (storedValue < 0) state.edit().putInt("${key}_value", digit).putInt("${key}_slot", 0).apply()

@@ -1,4 +1,4 @@
-<!-- 上半分のパタン：中央線（下端）を軸に、上半分が下へ畳まれる -->
+<!-- 上半分のパタン（170ms）：中央線（下端）を軸に、上半分が下へ畳まれる -->
 <set xmlns:android="http://schemas.android.com/apk/res/android" android:shareInterpolator="false" android:fillAfter="true">
     <scale
         android:fromXScale="1.0" android:toXScale="1.0"

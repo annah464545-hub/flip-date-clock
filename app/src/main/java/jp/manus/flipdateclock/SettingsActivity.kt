@@ -1,34 +1,135 @@
 package jp.manus.flipdateclock
 
+import android.Manifest
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
-import android.view.Gravity
+import android.os.PowerManager
+import android.provider.Settings
 import android.widget.*
 
 class SettingsActivity : Activity() {
+    private val speedLabels = arrayOf(
+        "とても速い（0.08秒）", "速い（0.12秒）", "ふつう（0.17秒）", "ゆっくり（0.26秒）", "とてもゆっくり（0.4秒）"
+    )
+
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+
+    private fun open(intent: Intent, fallback: Intent? = null) {
+        try { startActivity(intent) } catch (_: Exception) {
+            try { if (fallback != null) startActivity(fallback) else toast("この端末では開けませんでした") }
+            catch (_: Exception) { toast("この端末では開けませんでした") }
+        }
+    }
+
+    private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
+
+    private fun appDetails() = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val prefs = getSharedPreferences("clock", MODE_PRIVATE)
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(28, 36, 28, 24) }
+        // 設定画面を開く（ウィジェットをタップする）たびに、更新の予約を張り直す。止まったときの復活にもなる。
+        FlipClockWidget.kick(this)
+
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(20), dp(16), dp(24)) }
         root.addView(TextView(this).apply { text = "パタパタ日付時計"; textSize = 24f })
-        root.addView(TextView(this).apply { text = "年の表示"; textSize = 16f; setPadding(0, 24, 0, 8) })
+
+        // ---- 年の表示
+        root.addView(TextView(this).apply { text = "年の表示"; textSize = 16f; setPadding(0, dp(16), 0, dp(4)) })
         val era = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
         val gregorian = RadioButton(this).apply { id = 1001; text = "西暦（例：2026年）" }
         val japanese = RadioButton(this).apply { id = 1002; text = "和暦（例：令和8年）" }
         era.addView(gregorian); era.addView(japanese)
         era.check(if (prefs.getBoolean("wareki", false)) 1002 else 1001)
         root.addView(era)
-        root.addView(TextView(this).apply { text = "祝日名は内閣府の公式CSVから取得します。"; textSize = 14f; setPadding(0, 20, 0, 20) })
-        val update = Button(this).apply { text = "表示を更新"; setOnClickListener {
-            prefs.edit().putBoolean("wareki", era.checkedRadioButtonId == 1002).apply()
+        root.addView(TextView(this).apply { text = "祝日名は内閣府の公式CSVから取得します。"; textSize = 14f; setPadding(0, dp(8), 0, 0) })
+
+        // ---- めくる速さ
+        root.addView(TextView(this).apply { text = "めくる速さ"; textSize = 16f; setPadding(0, dp(20), 0, dp(4)) })
+        val speedLabel = TextView(this).apply { textSize = 14f }
+        val speedBar = SeekBar(this).apply {
+            max = speedLabels.size - 1
+            progress = prefs.getInt("flip_speed", 2).coerceIn(0, speedLabels.size - 1)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) { speedLabel.text = speedLabels[value] }
+                override fun onStartTrackingTouch(bar: SeekBar) {}
+                override fun onStopTrackingTouch(bar: SeekBar) {}
+            })
+        }
+        speedLabel.text = speedLabels[speedBar.progress]
+        root.addView(speedBar)
+        root.addView(speedLabel)
+
+        val update = Button(this).apply { text = "設定を保存して表示を更新"; setOnClickListener {
+            prefs.edit()
+                .putBoolean("wareki", era.checkedRadioButtonId == 1002)
+                .putInt("flip_speed", speedBar.progress)
+                .apply()
             val manager = AppWidgetManager.getInstance(this@SettingsActivity)
             val ids = manager.getAppWidgetIds(ComponentName(this@SettingsActivity, FlipClockWidget::class.java))
             FlipClockWidget.updateAll(this@SettingsActivity, manager, ids)
-            Toast.makeText(this@SettingsActivity, "設定を保存しました", Toast.LENGTH_SHORT).show()
+            toast("設定を保存しました")
         } }
         root.addView(update)
-        setContentView(root)
+
+        // ---- 時計が止まるときの対策
+        root.addView(TextView(this).apply { text = "時計が止まる場合の設定"; textSize = 18f; setPadding(0, dp(28), 0, dp(4)) })
+        root.addView(TextView(this).apply {
+            textSize = 14f
+            text = "「設定 → アプリ → パタパタ日付時計 → バッテリー」を「制限なし」にして、" +
+                "「使用されていない場合はアプリのアクティビティを一時停止」をオフにしてください。\n\n" +
+                "Xiaomi / Redmi / POCO（MIUI・HyperOS）などでは、さらに「自動起動」をオンにし、" +
+                "最近使ったアプリの一覧でこのアプリをロック（固定）してください。\n\n" +
+                "それでも止まる場合は、下の「常駐モード」をオンにしてください。"
+        })
+        root.addView(Button(this).apply { text = "アプリ情報の設定画面を開く"; setOnClickListener { open(appDetails()) } })
+        root.addView(Button(this).apply { text = "バッテリー最適化の除外を申請"; setOnClickListener {
+            val power = getSystemService(POWER_SERVICE) as PowerManager
+            if (power.isIgnoringBatteryOptimizations(packageName)) {
+                toast("すでに最適化の対象外です")
+            } else {
+                open(
+                    Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")),
+                    Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                )
+            }
+        } })
+        root.addView(Button(this).apply { text = "自動起動の設定を開く（Xiaomi等）"; setOnClickListener {
+            open(
+                Intent().setComponent(ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity")),
+                appDetails()
+            )
+        } })
+
+        // ---- 常駐モード
+        val keepAlive = CheckBox(this).apply {
+            text = "常駐モード（通知が常に表示されます）"
+            isChecked = KeepAliveService.isEnabled(this@SettingsActivity)
+            setOnCheckedChangeListener { _, checked ->
+                prefs.edit().putBoolean("keep_alive", checked).apply()
+                if (checked) {
+                    if (Build.VERSION.SDK_INT >= 33 &&
+                        checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+                    }
+                    KeepAliveService.startIfEnabled(this@SettingsActivity)
+                } else {
+                    KeepAliveService.stop(this@SettingsActivity)
+                }
+            }
+        }
+        root.addView(keepAlive)
+        root.addView(TextView(this).apply {
+            textSize = 12f
+            text = "アプリを常に動かしておき、毎分の更新が止められないようにします。電池の消費はわずかに増えます。"
+        })
+
+        setContentView(ScrollView(this).apply { addView(root) })
     }
 }
