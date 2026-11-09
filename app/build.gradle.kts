@@ -13,11 +13,21 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+    // 毎回同じ署名で作るための固定キー（上書きインストール用）。
+    // 開発用のdebug鍵なので公開リポジトリに置いても問題ありません。
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
     defaultConfig {
         applicationId = "jp.manus.flipdateclock"
         minSdk = 26
         targetSdk = 34
-        versionCode = 10
-        versionName = "1.9.0"
+        versionCode = 11
+        versionName = "1.10.0"
     }
 }
