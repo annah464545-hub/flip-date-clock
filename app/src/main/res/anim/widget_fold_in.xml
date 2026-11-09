@@ -1,10 +1,9 @@
+<!-- 下半分のパタン：上半分が畳み終わった後、中央線（上端）から下半分が降りて着地する -->
 <set xmlns:android="http://schemas.android.com/apk/res/android" android:shareInterpolator="false" android:fillAfter="true">
-    <alpha
-        android:fromAlpha="0.0" android:toAlpha="1.0"
-        android:startOffset="180" android:duration="20" />
     <scale
         android:fromXScale="1.0" android:toXScale="1.0"
-        android:fromYScale="0.02" android:toYScale="1.0"
-        android:pivotX="50%" android:pivotY="50%"
-        android:startOffset="180" android:duration="180" />
+        android:fromYScale="0.0" android:toYScale="1.0"
+        android:pivotX="50%" android:pivotY="0%"
+        android:interpolator="@android:anim/decelerate_interpolator"
+        android:startOffset="170" android:duration="170" />
 </set>

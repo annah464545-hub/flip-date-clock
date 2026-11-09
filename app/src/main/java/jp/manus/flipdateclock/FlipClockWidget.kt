@@ -20,24 +20,42 @@ import java.time.ZoneId
 import java.util.concurrent.Executors
 
 class FlipClockWidget : AppWidgetProvider() {
+    override fun onEnabled(context: Context) {
+        scheduleMinuteRefresh(context)
+        scheduleWatchdog(context)
+    }
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        updateAll(context, manager, ids)
-        if (ids.isNotEmpty()) scheduleMinuteRefresh(context)
+        // 先に次の更新を予約する（描画で例外が出ても、更新の連鎖が途切れないように）
+        scheduleMinuteRefresh(context)
+        scheduleWatchdog(context)
+        try { updateAll(context, manager, ids) } catch (_: Exception) { }
         HolidayRepository.refreshIfNeeded(context)
     }
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action == Intent.ACTION_TIME_TICK || intent.action == Intent.ACTION_TIME_CHANGED ||
-            intent.action == Intent.ACTION_DATE_CHANGED || intent.action == Intent.ACTION_TIMEZONE_CHANGED ||
-            intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED || intent.action == ACTION_REFRESH) {
-            val manager = AppWidgetManager.getInstance(context)
-            val ids = manager.getAppWidgetIds(ComponentName(context, FlipClockWidget::class.java))
-            if (ids.isNotEmpty()) {
-                updateAll(context, manager, ids)
-                scheduleMinuteRefresh(context)
-            } else {
-                cancelMinuteRefresh(context)
-            }
+        val action = intent.action
+        if (action == Intent.ACTION_TIME_TICK || action == Intent.ACTION_TIME_CHANGED ||
+            action == Intent.ACTION_DATE_CHANGED || action == Intent.ACTION_TIMEZONE_CHANGED ||
+            action == Intent.ACTION_BOOT_COMPLETED || action == Intent.ACTION_MY_PACKAGE_REPLACED ||
+            action == ACTION_REFRESH || action == ACTION_WATCHDOG) {
+            // ① まず次の分の更新と見張り役を予約し直す。これが「時間が止まる」不具合の対策の核心。
+            scheduleMinuteRefresh(context)
+            scheduleWatchdog(context)
+            // ② 描画に失敗しても、予約済みなので連鎖は止まらない
+            try {
+                val manager = AppWidgetManager.getInstance(context)
+                val ids = manager.getAppWidgetIds(ComponentName(context, FlipClockWidget::class.java))
+                val prefs = context.getSharedPreferences("clock", Context.MODE_PRIVATE)
+                if (ids.isNotEmpty()) {
+                    prefs.edit().putInt("empty_count", 0).apply()
+                    updateAll(context, manager, ids)
+                } else {
+                    // ウィジェットIDが一時的に取れない場合があるので、すぐには止めない（3回続けて空なら停止）
+                    val empty = prefs.getInt("empty_count", 0) + 1
+                    prefs.edit().putInt("empty_count", empty).apply()
+                    if (empty >= 3) cancelMinuteRefresh(context)
+                }
+            } catch (_: Exception) { }
         }
     }
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
@@ -49,6 +67,7 @@ class FlipClockWidget : AppWidgetProvider() {
     }
     companion object {
         private const val ACTION_REFRESH = "jp.manus.flipdateclock.REFRESH"
+        private const val ACTION_WATCHDOG = "jp.manus.flipdateclock.WATCHDOG"
         fun updateAll(context: Context, manager: AppWidgetManager, ids: IntArray) {
             val now = Date()
             val prefs = context.getSharedPreferences("clock", Context.MODE_PRIVATE)
@@ -91,12 +110,6 @@ class FlipClockWidget : AppWidgetProvider() {
                 intArrayOf(R.id.day_1_cell_node_tl, R.id.day_1_cell_node_tr, R.id.day_1_cell_node_bl, R.id.day_1_cell_node_br, R.id.day_1_cell_node_ml, R.id.day_1_cell_node_mr, R.id.day_1_cell_node_center),
                 intArrayOf(R.id.day_2_cell_node_tl, R.id.day_2_cell_node_tr, R.id.day_2_cell_node_bl, R.id.day_2_cell_node_br, R.id.day_2_cell_node_ml, R.id.day_2_cell_node_mr, R.id.day_2_cell_node_center)
             )
-            val dateFlippers = intArrayOf(R.id.date_digit_0_flipper, R.id.date_digit_1_flipper, R.id.date_digit_2_flipper, R.id.date_digit_3_flipper, R.id.date_digit_4_flipper, R.id.date_digit_5_flipper)
-            val dateFirst = intArrayOf(R.id.date_digit_0_a, R.id.date_digit_1_a, R.id.date_digit_2_a, R.id.date_digit_3_a, R.id.date_digit_4_a, R.id.date_digit_5_a)
-            val dateSecond = intArrayOf(R.id.date_digit_0_b, R.id.date_digit_1_b, R.id.date_digit_2_b, R.id.date_digit_3_b, R.id.date_digit_4_b, R.id.date_digit_5_b)
-            val timeFlippers = intArrayOf(R.id.time_digit_0_flipper, R.id.time_digit_1_flipper, R.id.time_digit_2_flipper, R.id.time_digit_3_flipper)
-            val timeFirst = intArrayOf(R.id.time_digit_0_a, R.id.time_digit_1_a, R.id.time_digit_2_a, R.id.time_digit_3_a)
-            val timeSecond = intArrayOf(R.id.time_digit_0_b, R.id.time_digit_1_b, R.id.time_digit_2_b, R.id.time_digit_3_b)
             ids.forEach { id ->
                 val views = RemoteViews(context.packageName, R.layout.widget_clock)
                 val state = context.getSharedPreferences("widget_state_$id", Context.MODE_PRIVATE)
@@ -104,11 +117,11 @@ class FlipClockWidget : AppWidgetProvider() {
                 setSegmentNodes(views, eraPrefix.first(), eraNodeIds)
                 dateDigits.forEachIndexed { index, char ->
                     val digit = char.digitToIntOrNull() ?: 0
-                    setFlippingDigit(views, state, "date_$index", dateFlippers[index], dateFirst[index], dateSecond[index], digit)
+                    setFlippingDigit(context, views, state, "date_$index", "date_digit_$index", digit)
                 }
                 timeDigits.forEachIndexed { index, char ->
                     val digit = char.digitToIntOrNull() ?: 0
-                    setFlippingDigit(views, state, "time_$index", timeFlippers[index], timeFirst[index], timeSecond[index], digit)
+                    setFlippingDigit(context, views, state, "time_$index", "time_digit_$index", digit)
                 }
                 dayText.forEachIndexed { index, character ->
                     views.setImageViewResource(dayTextIds[index], glyph14Resource(character))
@@ -123,48 +136,57 @@ class FlipClockWidget : AppWidgetProvider() {
                 manager.updateAppWidget(id, views)
             }
         }
+        private fun idOf(context: Context, name: String): Int =
+            context.resources.getIdentifier(name, "id", context.packageName)
+        private fun halfDrawable(context: Context, digit: Int, half: String): Int =
+            context.resources.getIdentifier("seg7_${digit}_$half", "drawable", context.packageName)
+
+        /**
+         * パタパタ時計の仕組み（1桁 = 上半分/下半分の静止画 + 上下2枚の「羽根」）
+         *  - top / bot : 静止している上半分 / 下半分
+         *  - ft        : 上半分の羽根。畳まれるとき(out)に古い上半分が下へパタンと倒れる
+         *  - fb        : 下半分の羽根。少し遅れて新しい下半分が降りてくる(in)
+         * 変わった桁にだけ表示切替(setDisplayedChild)を送るので、他の桁は動かない。
+         */
         private fun setFlippingDigit(
+            context: Context,
             views: RemoteViews,
             state: android.content.SharedPreferences,
             key: String,
-            flipperId: Int,
-            firstTextId: Int,
-            secondTextId: Int,
+            prefix: String,
             digit: Int
         ) {
             val storedValue = if (state.contains("${key}_value")) state.getInt("${key}_value", -1) else -1
             val currentSlot = state.getInt("${key}_slot", 0).coerceIn(0, 1)
-            val drawable = digitDrawable(digit)
-            if (storedValue < 0) {
-                // 初回：両方に同じ数字を入れるだけ（アニメーションなし）
-                views.setImageViewResource(firstTextId, drawable)
-                views.setImageViewResource(secondTextId, drawable)
-                state.edit().putInt("${key}_value", digit).putInt("${key}_slot", 0).apply()
-            } else if (storedValue != digit) {
-                // 変わった桁だけ、次のスロットに新しい数字を入れてパタッとめくる
+            val top = idOf(context, "${prefix}_top")
+            val bot = idOf(context, "${prefix}_bot")
+            val ft = idOf(context, "${prefix}_ft")
+            val fb = idOf(context, "${prefix}_fb")
+            val ftChild = intArrayOf(idOf(context, "${prefix}_ft0"), idOf(context, "${prefix}_ft1"))
+            val fbChild = intArrayOf(idOf(context, "${prefix}_fb0"), idOf(context, "${prefix}_fb1"))
+            val newTop = halfDrawable(context, digit, "t")
+            val newBottom = halfDrawable(context, digit, "b")
+            if (storedValue >= 0 && storedValue != digit) {
+                // 変わった桁：新しい上半分を奥に見せ、古い上半分の羽根を倒し、新しい下半分を降ろす
                 val nextSlot = 1 - currentSlot
-                val nextImageId = if (nextSlot == 0) firstTextId else secondTextId
-                views.setImageViewResource(nextImageId, drawable)
-                views.setDisplayedChild(flipperId, nextSlot)
+                views.setImageViewResource(top, newTop)
+                views.setImageViewResource(bot, halfDrawable(context, storedValue, "b"))
+                views.setImageViewResource(ftChild[nextSlot], R.drawable.glyph_blank)
+                views.setDisplayedChild(ft, nextSlot)
+                views.setImageViewResource(fbChild[nextSlot], newBottom)
+                views.setDisplayedChild(fb, nextSlot)
                 state.edit().putInt("${key}_value", digit).putInt("${key}_slot", nextSlot).apply()
             } else {
-                // 変わらない桁：画像だけ合わせ、setDisplayedChild は呼ばない
+                // 初回・変化なし：画像を合わせるだけ。setDisplayedChild は呼ばない
                 // （呼ぶと再描画のたびに全桁がパタパタ動いてしまう）
-                views.setImageViewResource(firstTextId, drawable)
-                views.setImageViewResource(secondTextId, drawable)
+                views.setImageViewResource(top, newTop)
+                views.setImageViewResource(bot, newBottom)
+                views.setImageViewResource(ftChild[0], newTop)
+                views.setImageViewResource(ftChild[1], newTop)
+                views.setImageViewResource(fbChild[0], newBottom)
+                views.setImageViewResource(fbChild[1], newBottom)
+                if (storedValue < 0) state.edit().putInt("${key}_value", digit).putInt("${key}_slot", 0).apply()
             }
-        }
-        private fun digitDrawable(digit: Int): Int = when (digit) {
-            0 -> R.drawable.seg7_0
-            1 -> R.drawable.seg7_1
-            2 -> R.drawable.seg7_2
-            3 -> R.drawable.seg7_3
-            4 -> R.drawable.seg7_4
-            5 -> R.drawable.seg7_5
-            6 -> R.drawable.seg7_6
-            7 -> R.drawable.seg7_7
-            8 -> R.drawable.seg7_8
-            else -> R.drawable.seg7_9
         }
         private fun glyph14Resource(character: Char): Int = when (character.uppercaseChar()) {
             'A' -> R.drawable.seg14_a
@@ -205,22 +227,56 @@ class FlipClockWidget : AppWidgetProvider() {
                 views.setViewVisibility(nodeId, if (index in litNodes) android.view.View.VISIBLE else android.view.View.GONE)
             }
         }
+        private fun alarmIntent(context: Context, requestCode: Int, action: String): PendingIntent =
+            PendingIntent.getBroadcast(
+                context, requestCode,
+                Intent(context, FlipClockWidget::class.java).setAction(action),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
+        /** 次の「分」の切り替わりに合わせた更新を予約する。失敗しても必ず何らかの形で予約する。 */
         private fun scheduleMinuteRefresh(context: Context) {
             val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            val intent = PendingIntent.getBroadcast(context, 331, Intent(context, FlipClockWidget::class.java).setAction(ACTION_REFRESH), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            val delay = 60_000L - (System.currentTimeMillis() % 60_000L)
+            val intent = alarmIntent(context, 331, ACTION_REFRESH)
+            // 分の境目ちょうどより少し後ろ(+0.3秒)にする。早く起きて前の分を描いてしまうのを防ぐ。
+            val delay = 60_000L - (System.currentTimeMillis() % 60_000L) + 300L
             val triggerAt = SystemClock.elapsedRealtime() + delay
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
-                alarm.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, intent)
-            } else {
-                alarm.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, intent)
+            try {
+                val canExact = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S || alarm.canScheduleExactAlarms()
+                if (canExact) {
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+                        alarm.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, intent)
+                    } else {
+                        alarm.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, intent)
+                    }
+                } else {
+                    alarm.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, intent)
+                }
+            } catch (_: Exception) {
+                // 正確なアラームが使えない端末でも、止まるよりは少し遅れて動く方がよい
+                try { alarm.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, intent) } catch (_: Exception) { }
             }
         }
+
+        /**
+         * 見張り役：毎分の更新が途切れても、10分以内に自力で復活させるための別系統のアラーム。
+         * 毎分の更新のたびに予約し直されるので、通常は鳴らない。
+         */
+        private fun scheduleWatchdog(context: Context) {
+            val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            val intent = alarmIntent(context, 332, ACTION_WATCHDOG)
+            val triggerAt = SystemClock.elapsedRealtime() + 10 * 60_000L
+            try {
+                alarm.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, intent)
+            } catch (_: Exception) { }
+        }
+
         private fun cancelMinuteRefresh(context: Context) {
             val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            val intent = PendingIntent.getBroadcast(context, 331, Intent(context, FlipClockWidget::class.java).setAction(ACTION_REFRESH), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            alarm.cancel(intent)
-            intent.cancel()
+            listOf(alarmIntent(context, 331, ACTION_REFRESH), alarmIntent(context, 332, ACTION_WATCHDOG)).forEach {
+                alarm.cancel(it)
+                it.cancel()
+            }
         }
     }
 }

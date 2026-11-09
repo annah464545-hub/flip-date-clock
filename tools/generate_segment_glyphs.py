@@ -62,6 +62,18 @@ def save_glyph(family, character, filename, aspect):
     blended_mask(family, character, aspect).save(OUTPUT / f"{filename}.png", optimize=True)
 
 
+def save_digit_halves(character):
+    """Upper / lower half of a digit for the flip-clock animation.
+
+    The widget stacks an upper-half and a lower-half image per digit; the
+    upper flap folds down onto the lower half like a mechanical flip clock.
+    """
+    full = blended_mask("DSEG7", character, ASPECT_7)
+    half = EM // 2
+    full.crop((0, 0, full.width, half)).save(OUTPUT / f"seg7_{character}_t.png", optimize=True)
+    full.crop((0, half, full.width, EM)).save(OUTPUT / f"seg7_{character}_b.png", optimize=True)
+
+
 # ---------------------------------------------------------------- measuring
 def _run(alpha, y, start, threshold):
     """Length of the pixel run above threshold beginning at the first hit."""
@@ -190,13 +202,14 @@ def main() -> None:
         save_glyph("DSEG14", character, f"seg14_{character.lower()}", ASPECT_14)
     for character in "0123456789":
         save_glyph("DSEG7", character, f"seg7_{character}", ASPECT_7)
+        save_digit_halves(character)
     # Hand-drawn glyphs (override the plain font versions of R, ' / :).
     r_glyph().save(OUTPUT / "seg14_r.png", optimize=True)
     quote_glyph().save(OUTPUT / "seg14_quote.png", optimize=True)
     slash_glyph().save(OUTPUT / "seg14_slash.png", optimize=True)
     colon_glyph().save(OUTPUT / "seg14_colon.png", optimize=True)
     core, total = stem_widths()
-    print(f"Created 39 glyph masks (stem core {core}px / total {total}px).")
+    print(f"Created 59 glyph masks (stem core {core}px / total {total}px).")
 
 
 if __name__ == "__main__":
