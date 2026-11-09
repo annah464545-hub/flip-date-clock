@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate app glyph masks from the official DSEG Modern fonts.
 
-* Weight: Light/Regular outline coverage is blended (Light 50% / Regular 50%).
+* Weight: Light/Regular outline coverage is blended (Light 30% / Regular 70%).
   Pixels covered only by the Regular outline become a semi-transparent rim,
   which is the soft "shadow" edge seen on every segment.
 * Width: the empty side bearings of the font are cropped away and the glyph is
@@ -20,13 +20,13 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "assets" / "source-fonts"
 OUTPUT = ROOT / "app" / "src" / "main" / "res" / "drawable-nodpi"
-LIGHT_WEIGHT = 0.50
+LIGHT_WEIGHT = 0.30
 REGULAR_WEIGHT = 1.0 - LIGHT_WEIGHT
 # Keep decoded PNG bitmaps small for third-party launcher RemoteViews while
 # retaining enough resolution for typical 2x-3x Android display densities.
 EM = 240
-SIDE_PAD = 8               # px kept on each side of the cropped glyph (EM=240)
-ASPECT_7 = 0.60            # digits (date cell 20dp x ~33dp)
+SIDE_PAD = 14              # px kept on each side of the cropped glyph (EM=240)
+ASPECT_7 = 0.66            # digits (date cell 22dp x ~33dp, time cell 31dp)
 ASPECT_14 = 0.85           # letters / R / apostrophe
 ASPECT_NARROW = 0.42       # slash and colon (14dp wide, digit height)
 SS = 4                     # supersampling for hand-drawn glyphs

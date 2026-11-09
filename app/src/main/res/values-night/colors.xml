@@ -5,4 +5,6 @@
     <color name="widget_text">#FFFFFFFF</color>
     <color name="widget_divider">#FF000000</color>
     <color name="widget_accent">#FFFF2638</color>
+    <color name="widget_sat">#FF4DA3FF</color>
+    <color name="widget_sun">#FFFF4D5A</color>
 </resources>

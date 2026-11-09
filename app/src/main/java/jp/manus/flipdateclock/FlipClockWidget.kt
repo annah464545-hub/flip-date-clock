@@ -72,7 +72,17 @@ class FlipClockWidget : AppWidgetProvider() {
                 dateDigits = SimpleDateFormat("yyMMdd", locale).format(now)
             }
             val dayText = SimpleDateFormat("EEE", Locale.US).format(now).uppercase(Locale.US)
+            val today = now.toInstant().atZone(ZoneId.systemDefault()).toLocalDate()
             val holiday = HolidayRepository.nameFor(context, SimpleDateFormat("yyyy/M/d", Locale.US).format(now))
+                ?: JapaneseHolidays.nameFor(today)
+            // 土曜=青、日曜・祝日=赤（祝日が土曜でも赤）
+            val dayColor = context.getColor(
+                when {
+                    holiday != null || today.dayOfWeek == java.time.DayOfWeek.SUNDAY -> R.color.widget_sun
+                    today.dayOfWeek == java.time.DayOfWeek.SATURDAY -> R.color.widget_sat
+                    else -> R.color.widget_text
+                }
+            )
             val timeDigits = SimpleDateFormat("HHmm", locale).format(now)
             val dayTextIds = intArrayOf(R.id.day_0, R.id.day_1, R.id.day_2)
             val eraNodeIds = intArrayOf(R.id.era_cell_node_tl, R.id.era_cell_node_tr, R.id.era_cell_node_bl, R.id.era_cell_node_br, R.id.era_cell_node_ml, R.id.era_cell_node_mr, R.id.era_cell_node_center)
@@ -102,7 +112,9 @@ class FlipClockWidget : AppWidgetProvider() {
                 }
                 dayText.forEachIndexed { index, character ->
                     views.setImageViewResource(dayTextIds[index], glyph14Resource(character))
+                    views.setInt(dayTextIds[index], "setColorFilter", dayColor)
                     setSegmentNodes(views, character, dayNodeIds[index])
+                    dayNodeIds[index].forEach { views.setInt(it, "setColorFilter", dayColor) }
                 }
                 views.setTextViewText(R.id.holiday_name, holiday.orEmpty())
                 views.setViewVisibility(R.id.holiday_name, if (holiday.isNullOrBlank()) android.view.View.GONE else android.view.View.VISIBLE)
@@ -124,20 +136,22 @@ class FlipClockWidget : AppWidgetProvider() {
             val currentSlot = state.getInt("${key}_slot", 0).coerceIn(0, 1)
             val drawable = digitDrawable(digit)
             if (storedValue < 0) {
+                // 初回：両方に同じ数字を入れるだけ（アニメーションなし）
                 views.setImageViewResource(firstTextId, drawable)
                 views.setImageViewResource(secondTextId, drawable)
-                views.setDisplayedChild(flipperId, 0)
                 state.edit().putInt("${key}_value", digit).putInt("${key}_slot", 0).apply()
             } else if (storedValue != digit) {
+                // 変わった桁だけ、次のスロットに新しい数字を入れてパタッとめくる
                 val nextSlot = 1 - currentSlot
                 val nextImageId = if (nextSlot == 0) firstTextId else secondTextId
                 views.setImageViewResource(nextImageId, drawable)
                 views.setDisplayedChild(flipperId, nextSlot)
                 state.edit().putInt("${key}_value", digit).putInt("${key}_slot", nextSlot).apply()
             } else {
-                val visibleImageId = if (currentSlot == 0) firstTextId else secondTextId
-                views.setImageViewResource(visibleImageId, drawable)
-                views.setDisplayedChild(flipperId, currentSlot)
+                // 変わらない桁：画像だけ合わせ、setDisplayedChild は呼ばない
+                // （呼ぶと再描画のたびに全桁がパタパタ動いてしまう）
+                views.setImageViewResource(firstTextId, drawable)
+                views.setImageViewResource(secondTextId, drawable)
             }
         }
         private fun digitDrawable(digit: Int): Int = when (digit) {
@@ -240,5 +254,82 @@ private object HolidayRepository {
                 // Keep the last successfully cached official dataset when offline.
             } finally { conn?.disconnect() }
         }
+    }
+}
+
+/** 内閣府CSVが未取得（オフライン等）でも祝日を判定できるようにするための計算式。1980〜2099年向け。 */
+private object JapaneseHolidays {
+    private fun nthMonday(y: Int, m: Int, n: Int): Int =
+        LocalDate.of(y, m, 1).with(java.time.temporal.TemporalAdjusters.dayOfWeekInMonth(n, java.time.DayOfWeek.MONDAY)).dayOfMonth
+    private fun shunbun(y: Int) = (20.8431 + 0.242194 * (y - 1980) - ((y - 1980) / 4)).toInt()
+    private fun shuubun(y: Int) = (23.2488 + 0.242194 * (y - 1980) - ((y - 1980) / 4)).toInt()
+
+    private fun baseName(d: LocalDate): String? {
+        val y = d.year; val m = d.monthValue; val day = d.dayOfMonth
+        if (y < 1980) return null
+        return when (m) {
+            1 -> when {
+                day == 1 -> "元日"
+                y >= 2000 && day == nthMonday(y, 1, 2) -> "成人の日"
+                y < 2000 && day == 15 -> "成人の日"
+                else -> null
+            }
+            2 -> when {
+                day == 11 -> "建国記念の日"
+                y >= 2020 && day == 23 -> "天皇誕生日"
+                else -> null
+            }
+            3 -> if (day == shunbun(y)) "春分の日" else null
+            4 -> if (day == 29) (if (y >= 2007) "昭和の日" else if (y >= 1989) "みどりの日" else "天皇誕生日") else null
+            5 -> when {
+                y == 2019 && day == 1 -> "休日（祝日扱い）"
+                day == 3 -> "憲法記念日"
+                y >= 2007 && day == 4 -> "みどりの日"
+                day == 5 -> "こどもの日"
+                else -> null
+            }
+            7 -> when {
+                y == 2020 -> if (day == 23) "海の日" else if (day == 24) "スポーツの日" else null
+                y == 2021 -> if (day == 22) "海の日" else if (day == 23) "スポーツの日" else null
+                y >= 2003 -> if (day == nthMonday(y, 7, 3)) "海の日" else null
+                else -> if (day == 20) "海の日" else null
+            }
+            8 -> when {
+                y == 2020 -> if (day == 10) "山の日" else null
+                y == 2021 -> if (day == 8) "山の日" else null
+                y >= 2016 -> if (day == 11) "山の日" else null
+                else -> null
+            }
+            9 -> when {
+                day == shuubun(y) -> "秋分の日"
+                y >= 2003 && day == nthMonday(y, 9, 3) -> "敬老の日"
+                y < 2003 && day == 15 -> "敬老の日"
+                else -> null
+            }
+            10 -> when {
+                y == 2019 && day == 22 -> "休日（祝日扱い）"
+                y == 2020 || y == 2021 -> null
+                y >= 2022 && day == nthMonday(y, 10, 2) -> "スポーツの日"
+                y in 2000..2019 && day == nthMonday(y, 10, 2) -> "体育の日"
+                y < 2000 && day == 10 -> "体育の日"
+                else -> null
+            }
+            11 -> when (day) { 3 -> "文化の日"; 23 -> "勤労感謝の日"; else -> null }
+            else -> null
+        }
+    }
+
+    fun nameFor(d: LocalDate): String? {
+        baseName(d)?.let { return it }
+        // 振替休日：祝日が日曜なら、その後の最初の「祝日でない日」
+        var p = d.minusDays(1)
+        while (baseName(p) != null) {
+            if (p.dayOfWeek == java.time.DayOfWeek.SUNDAY) return "休日（振替休日）"
+            p = p.minusDays(1)
+        }
+        // 国民の休日：前後を祝日にはさまれた平日
+        if (d.dayOfWeek != java.time.DayOfWeek.SUNDAY &&
+            baseName(d.minusDays(1)) != null && baseName(d.plusDays(1)) != null) return "休日（国民の休日）"
+        return null
     }
 }
