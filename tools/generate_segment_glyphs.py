@@ -152,17 +152,21 @@ class Layered:
 
 
 def quote_glyph():
-    g = Layered(round(EM * ASPECT_14))
+    g = Layered(round(EM * ASPECT_7))
     cx = g.size[0] / 2
     g.stroke((cx + 5, 2), (cx - 5, 96))
     return g.result()
 
 
 def slash_glyph():
+    """Slash: two diagonal segments (upper / lower) whose tips meet at the centre."""
     g = Layered(round(EM * ASPECT_NARROW))
     w = g.size[0]
     m = (g.core + g.grow) / 2 + 2
-    g.stroke((w - m, 1), (m, 239))
+    top, bottom = (w - m, 1), (m, 239)
+    centre = ((top[0] + bottom[0]) / 2, (top[1] + bottom[1]) / 2)
+    g.stroke(top, centre)
+    g.stroke(centre, bottom)
     return g.result()
 
 
@@ -177,7 +181,7 @@ def colon_glyph():
 
 def r_glyph():
     """DSEG14 R with the right leg redrawn longer, down to the baseline."""
-    base = blended_mask("DSEG14", "R", ASPECT_14)
+    base = blended_mask("DSEG14", "R", ASPECT_7)
     alpha = base.split()[3]
     w, h = alpha.size
     # locate stem and bowl to place the leg
@@ -187,7 +191,8 @@ def r_glyph():
     bar_y = max(y for y in range(h) if alpha.getpixel((int(centre_x - 20), y)) > 200 and y < 150)
     ImageDraw.Draw(alpha).rectangle([stem_x + stem_core + 14, bar_y + 3, w, h], fill=0)
     layers = Layered(w)
-    layers.stroke((centre_x, bar_y - 8), (right - 6, 239))
+    # 脚は中央の横棒から少し切り離す（他のセグメント同士と同じ隙間）
+    layers.stroke((centre_x, bar_y + 9), (right - 6, 239))
     leg = layers.result().split()[3]
     out = Image.new("L", (w, h), 0)
     out.paste(alpha)

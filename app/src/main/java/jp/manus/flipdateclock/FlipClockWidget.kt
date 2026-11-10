@@ -71,6 +71,8 @@ class FlipClockWidget : AppWidgetProvider() {
     companion object {
         private const val ACTION_REFRESH = "jp.manus.flipdateclock.REFRESH"
         private const val ACTION_WATCHDOG = "jp.manus.flipdateclock.WATCHDOG"
+        /** めくり始めてからこの時間(ms)は、同じ桁への再描画を行わない（左から順に1.5秒ほどかけてめくるため） */
+        private const val FLIP_GUARD_MS = 2500L
         /** 予約を張り直して、今すぐ描画する（設定画面を開いたとき・常駐サービスの毎分更新で使用）。 */
         fun kick(context: Context) {
             scheduleMinuteRefresh(context)
@@ -83,7 +85,9 @@ class FlipClockWidget : AppWidgetProvider() {
         }
 
         fun updateAll(context: Context, manager: AppWidgetManager, ids: IntArray) {
-            val now = Date()
+            // 分の境目の直前(0.15秒以内)に呼ばれたら、次の分として扱う（アラームが少し早く来ても前の分を描かない）
+            val nowMillis = System.currentTimeMillis()
+            val now = Date(if (60_000L - nowMillis % 60_000L <= 150L) nowMillis + 150L else nowMillis)
             val prefs = context.getSharedPreferences("clock", Context.MODE_PRIVATE)
             val wareki = prefs.getBoolean("wareki", false)
             val locale = Locale.US
@@ -162,9 +166,12 @@ class FlipClockWidget : AppWidgetProvider() {
         /**
          * パタパタ時計の仕組み（1桁 = 上半分/下半分の静止画 + 上下2枚の「羽根」）
          *  - top / bot : 静止している上半分 / 下半分
-         *  - ft        : 上半分の羽根。畳まれるとき(out)に古い上半分が下へパタンと倒れる
-         *  - fb        : 下半分の羽根。少し遅れて新しい下半分が降りてくる(in)
-         * 変わった桁にだけ表示切替(setDisplayedChild)を送るので、他の桁は動かない。
+         *  - ft        : 上半分の羽根。子0=古い上半分、子1=透明。0→1に切り替わると古い上半分が下へ畳まれる
+         *  - fb        : 下半分の羽根。子0=古い下半分、子1=新しい下半分。0→1に切り替わると新しい下半分が降りてくる
+         * 変わった桁では必ず「0を表示 → 1を表示」の順に切り替えるので、
+         * 画面側の現在の状態（再描画や設定変更で初期化されていても）に左右されず、毎回めくれる。
+         * 桁ごとの開始の遅れ（左から順にパタパタ）はアニメーション側(startOffset)で付けている。
+         * 変わっていない桁には表示切替を送らない（送ると全桁が動いてしまう）。
          */
         private fun setFlippingDigit(
             context: Context,
@@ -175,43 +182,53 @@ class FlipClockWidget : AppWidgetProvider() {
             digit: Int
         ) {
             val storedValue = if (state.contains("${key}_value")) state.getInt("${key}_value", -1) else -1
-            val currentSlot = state.getInt("${key}_slot", 0).coerceIn(0, 1)
+            val nowMs = SystemClock.elapsedRealtime()
+            val flippedAt = state.getLong("${key}_at", -1_000_000L)
             val top = idOf(context, "${prefix}_top")
             val bot = idOf(context, "${prefix}_bot")
             val ft = idOf(context, "${prefix}_ft")
             val fb = idOf(context, "${prefix}_fb")
-            val ftChild = intArrayOf(idOf(context, "${prefix}_ft0"), idOf(context, "${prefix}_ft1"))
-            val fbChild = intArrayOf(idOf(context, "${prefix}_fb0"), idOf(context, "${prefix}_fb1"))
+            val ft0 = idOf(context, "${prefix}_ft0")
+            val ft1 = idOf(context, "${prefix}_ft1")
+            val fb0 = idOf(context, "${prefix}_fb0")
+            val fb1 = idOf(context, "${prefix}_fb1")
             val panel = context.getColor(if (prefix.startsWith("date")) R.color.widget_date_panel else R.color.widget_time_panel)
             val newTop = halfDrawable(context, digit, "t")
             val newBottom = halfDrawable(context, digit, "b")
             if (storedValue >= 0 && storedValue != digit) {
-                // 変わった桁：新しい上半分を奥に見せ、古い上半分の羽根を倒し、新しい下半分を降ろす
-                val nextSlot = 1 - currentSlot
+                val oldTop = halfDrawable(context, storedValue, "t")
+                val oldBottom = halfDrawable(context, storedValue, "b")
+                // 奥には新しい上半分、手前には古い上半分の羽根（背景つきで隠しながら畳まれる）
                 views.setImageViewResource(top, newTop)
-                views.setImageViewResource(bot, halfDrawable(context, storedValue, "b"))
-                // 古い上半分の羽根は背景つき（下の新しい上半分を隠して畳まれる）。次に表示される側は透明。
-                views.setInt(ftChild[currentSlot], "setBackgroundColor", panel)
-                views.setImageViewResource(ftChild[nextSlot], R.drawable.glyph_blank)
-                views.setInt(ftChild[nextSlot], "setBackgroundColor", 0)
-                views.setDisplayedChild(ft, nextSlot)
-                views.setImageViewResource(fbChild[nextSlot], newBottom)
-                views.setDisplayedChild(fb, nextSlot)
-                state.edit().putInt("${key}_value", digit).putInt("${key}_slot", nextSlot).apply()
+                views.setImageViewResource(bot, oldBottom)
+                views.setImageViewResource(ft0, oldTop)
+                views.setInt(ft0, "setBackgroundColor", panel)
+                views.setImageViewResource(ft1, R.drawable.glyph_blank)
+                views.setInt(ft1, "setBackgroundColor", 0)
+                views.setDisplayedChild(ft, 0)
+                views.setDisplayedChild(ft, 1)
+                // 新しい下半分は、上半分が畳み終わってから降りてくる
+                views.setImageViewResource(fb0, oldBottom)
+                views.setImageViewResource(fb1, newBottom)
+                views.setDisplayedChild(fb, 0)
+                views.setDisplayedChild(fb, 1)
+                state.edit().putInt("${key}_value", digit).putLong("${key}_at", nowMs).apply()
+            } else if (nowMs - flippedAt in 0..FLIP_GUARD_MS) {
+                // めくっている最中に別の更新が来ても、動きを壊さないよう何も送らない
             } else {
                 // 初回・変化なし：画像を合わせるだけ。setDisplayedChild は呼ばない
-                // （呼ぶと再描画のたびに全桁がパタパタ動いてしまう）
                 views.setImageViewResource(top, newTop)
                 views.setImageViewResource(bot, newBottom)
-                views.setImageViewResource(ftChild[0], newTop)
-                views.setImageViewResource(ftChild[1], newTop)
-                views.setInt(ftChild[0], "setBackgroundColor", 0)
-                views.setInt(ftChild[1], "setBackgroundColor", 0)
-                views.setImageViewResource(fbChild[0], newBottom)
-                views.setImageViewResource(fbChild[1], newBottom)
-                if (storedValue < 0) state.edit().putInt("${key}_value", digit).putInt("${key}_slot", 0).apply()
+                views.setImageViewResource(ft0, newTop)
+                views.setInt(ft0, "setBackgroundColor", 0)
+                views.setImageViewResource(ft1, R.drawable.glyph_blank)
+                views.setInt(ft1, "setBackgroundColor", 0)
+                views.setImageViewResource(fb0, newBottom)
+                views.setImageViewResource(fb1, newBottom)
+                if (storedValue < 0) state.edit().putInt("${key}_value", digit).apply()
             }
         }
+
         private fun glyph14Resource(character: Char): Int = when (character.uppercaseChar()) {
             'A' -> R.drawable.seg14_a
             'B' -> R.drawable.seg14_b
@@ -262,8 +279,8 @@ class FlipClockWidget : AppWidgetProvider() {
         private fun scheduleMinuteRefresh(context: Context) {
             val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             val intent = alarmIntent(context, 331, ACTION_REFRESH)
-            // 分の境目ちょうどより少し後ろ(+0.3秒)にする。早く起きて前の分を描いてしまうのを防ぐ。
-            val delay = 60_000L - (System.currentTimeMillis() % 60_000L) + 300L
+            // 分の境目のすぐ後(+0.05秒)にする。桁ごとにずらしてめくる分、早めに始めたい。
+            val delay = 60_000L - (System.currentTimeMillis() % 60_000L) + 50L
             val triggerAt = SystemClock.elapsedRealtime() + delay
             try {
                 val canExact = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S || alarm.canScheduleExactAlarms()

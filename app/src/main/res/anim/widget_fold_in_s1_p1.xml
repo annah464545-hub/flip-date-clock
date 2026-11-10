@@ -1,0 +1,9 @@
+<!-- 下半分のパタン：上半分が畳み終わった後、中央線から下半分が降りて着地する（速さ1 120ms / 桁1は100ms遅れ） -->
+<set xmlns:android="http://schemas.android.com/apk/res/android" android:shareInterpolator="false" android:fillAfter="true">
+    <scale
+        android:fromXScale="1.0" android:toXScale="1.0"
+        android:fromYScale="0.0" android:toYScale="1.0"
+        android:pivotX="50%" android:pivotY="0%"
+        android:interpolator="@android:anim/decelerate_interpolator"
+        android:startOffset="220" android:duration="120" />
+</set>
