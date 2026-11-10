@@ -15,7 +15,7 @@ import android.widget.*
 
 class SettingsActivity : Activity() {
     private val speedLabels = arrayOf(
-        "とても速い（0.08秒）", "速い（0.12秒）", "ふつう（0.17秒）", "ゆっくり（0.26秒）", "とてもゆっくり（0.4秒）"
+        "とても速い（約0.16秒）", "速い（約0.24秒）", "ふつう（約0.34秒）", "ゆっくり（約0.52秒）", "とてもゆっくり（約0.8秒）"
     )
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()

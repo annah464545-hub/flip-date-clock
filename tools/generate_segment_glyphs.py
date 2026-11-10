@@ -15,7 +15,7 @@ Requires Pillow. Font inputs are copied unchanged under assets/source-fonts.
 """
 import math
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "assets" / "source-fonts"
@@ -25,10 +25,11 @@ REGULAR_WEIGHT = 1.0 - LIGHT_WEIGHT
 # Keep decoded PNG bitmaps small for third-party launcher RemoteViews while
 # retaining enough resolution for typical 2x-3x Android display densities.
 EM = 240
-SIDE_PAD = 14              # px kept on each side of the cropped glyph (EM=240)
-ASPECT_7 = 0.66            # digits (date cell 22dp x ~33dp, time cell 31dp)
+SIDE_PAD = 24              # px kept on each side of the cropped glyph (EM=240)
+ASPECT_7 = 0.70            # digits (date cell 23dp x ~33dp, time cell 32dp)
 ASPECT_14 = 0.85           # letters / R / apostrophe
 ASPECT_NARROW = 0.42       # slash and colon (14dp wide, digit height)
+THICKEN = 1                # px (EM=240) every stroke is grown by on each side
 SS = 4                     # supersampling for hand-drawn glyphs
 # glyph extent of every DSEG glyph relative to the canvas centre (measured)
 GLYPH_LEFT, GLYPH_RIGHT = -74, 75
@@ -47,6 +48,8 @@ def blended_mask(family: str, character: str, target_aspect: float) -> Image.Ima
     for font, adv in ((light, advances[0]), (regular, advances[1])):
         image = Image.new("L", (canvas_width, EM), 0)
         ImageDraw.Draw(image).text(((canvas_width - adv) / 2, 0), character, font=font, fill=255)
+        if THICKEN:
+            image = image.filter(ImageFilter.MaxFilter(THICKEN * 2 + 1))
         masks.append(image)
     alpha = Image.blend(masks[0], masks[1], REGULAR_WEIGHT)
     centre = canvas_width / 2
@@ -107,24 +110,30 @@ class Layered:
         # Shadow = same shape, thicker by (total - core), pushed to lower-right.
         self.grow = max(2, round((self.total - self.core) * 0.6))
 
-    def stroke(self, p0, p1, y0, y1, taper=0.0):
-        """Slanted stroke from p0 to p1 with horizontally cut ends.
+    def stroke(self, p0, p1):
+        """Straight stroke from tip p0 to tip p1 with pointed (chamfered) ends.
 
-        Thickness is the font's stem thickness, measured perpendicular to the
-        stroke, so diagonals are as light as the vertical segments.
+        Like the segments of the font, the ends are cut at 45 degrees instead
+        of being flat. Thickness is the font's stem thickness (80% for diagonals,
+        which look heavier than vertical strokes), measured perpendicular to the
+        stroke. The shadow copy is thicker and nudged to the right.
         """
-        (x0, ya), (x1, yb) = p0, p1
-        angle = math.atan2(abs(x1 - x0), abs(yb - ya))
         for img, extra, shift in ((self.light, 0, 0), (self.regular, self.grow, self.grow / 2)):
-            horiz = (self.core * 0.8 + extra) / math.cos(angle)  # diagonals look heavier: 80%
-            d = ImageDraw.Draw(img)
-            def x_at(y):
-                return x0 + (x1 - x0) * (y - ya) / (yb - ya) + shift
-            top = horiz * (1 + taper) / 2
-            bot = horiz * (1 - taper) / 2
-            pts = [(x_at(y0) - top, y0), (x_at(y0) + top, y0),
-                   (x_at(y1) + bot, y1), (x_at(y1) - bot, y1)]
-            d.polygon([(x * SS, y * SS) for x, y in pts], fill=255)
+            half = (self.core * 0.8 + extra) / 2
+            (x0, y0), (x1, y1) = p0, p1
+            length = math.hypot(x1 - x0, y1 - y0)
+            ux, uy = (x1 - x0) / length, (y1 - y0) / length
+            nx, ny = -uy, ux
+            c = half  # chamfer length along the stroke
+            pts = [
+                (x0, y0),
+                (x0 + ux * c + nx * half, y0 + uy * c + ny * half),
+                (x1 - ux * c + nx * half, y1 - uy * c + ny * half),
+                (x1, y1),
+                (x1 - ux * c - nx * half, y1 - uy * c - ny * half),
+                (x0 + ux * c - nx * half, y0 + uy * c - ny * half),
+            ]
+            ImageDraw.Draw(img).polygon([((x + shift) * SS, y * SS) for x, y in pts], fill=255)
 
     def dot(self, cx, cy, size):
         for img, extra, shift in ((self.light, 0, 0), (self.regular, self.grow, self.grow / 2)):
@@ -145,15 +154,15 @@ class Layered:
 def quote_glyph():
     g = Layered(round(EM * ASPECT_14))
     cx = g.size[0] / 2
-    g.stroke((cx + 4, 4), (cx - 4, 92), 4, 92, taper=0.35)
+    g.stroke((cx + 5, 2), (cx - 5, 96))
     return g.result()
 
 
 def slash_glyph():
     g = Layered(round(EM * ASPECT_NARROW))
     w = g.size[0]
-    m = g.core + g.grow + 2
-    g.stroke((w - m, 2), (m, 238), 2, 238)
+    m = (g.core + g.grow) / 2 + 2
+    g.stroke((w - m, 1), (m, 239))
     return g.result()
 
 
@@ -178,7 +187,7 @@ def r_glyph():
     bar_y = max(y for y in range(h) if alpha.getpixel((int(centre_x - 20), y)) > 200 and y < 150)
     ImageDraw.Draw(alpha).rectangle([stem_x + stem_core + 14, bar_y + 3, w, h], fill=0)
     layers = Layered(w)
-    layers.stroke((centre_x, bar_y - 6), (right - 4, 238), bar_y - 6, 238)
+    layers.stroke((centre_x, bar_y - 8), (right - 6, 239))
     leg = layers.result().split()[3]
     out = Image.new("L", (w, h), 0)
     out.paste(alpha)
