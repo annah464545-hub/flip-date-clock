@@ -27,9 +27,12 @@ REGULAR_WEIGHT = 1.0 - LIGHT_WEIGHT
 EM = 240
 SIDE_PAD = 24              # px kept on each side of the cropped glyph (EM=240)
 ASPECT_7 = 0.70            # digits (date cell 23dp x ~33dp, time cell 32dp)
-ASPECT_14 = 0.85           # letters / R / apostrophe
+ASPECT_14 = 0.85           # letters, date digits, era letter, slash, apostrophe (all share one proportion)
 ASPECT_NARROW = 0.42       # slash and colon (14dp wide, digit height)
+H_THIN = 2                 # px (EM=240) horizontal bars are made thinner by 2*H_THIN (letters + date digits only)
 THICKEN = 1                # px (EM=240) every stroke is grown by on each side
+LEG_BOTTOM_Y = 230           # R leg: y (EM=240) where the solid part of the leg ends
+FLAT_BOTTOM_Y = 214         # T stem: y (EM=240) where the lower end is cut flat (same length as the font)
 SS = 4                     # supersampling for hand-drawn glyphs
 # glyph extent of every DSEG glyph relative to the canvas centre (measured)
 GLYPH_LEFT, GLYPH_RIGHT = -74, 75
@@ -40,7 +43,21 @@ def _fonts(family):
             ImageFont.truetype(str(SOURCE / f"{family}Modern-Regular.ttf"), EM))
 
 
-def blended_mask(family: str, character: str, target_aspect: float) -> Image.Image:
+def _erode_vertically(image: Image.Image, k: int) -> Image.Image:
+    """Shrink every shape by k px at its top and bottom only: horizontal bars get thinner."""
+    import numpy as np
+    a = np.array(image)
+    out = a.copy()
+    for dy in range(1, k + 1):
+        up = np.zeros_like(a); up[dy:] = a[:-dy]
+        down = np.zeros_like(a); down[:-dy] = a[dy:]
+        out = np.minimum(out, np.minimum(up, down))
+    return Image.fromarray(out)
+
+
+def blended_mask(family: str, character: str, target_aspect: float, thin=None) -> Image.Image:
+    if thin is None:
+        thin = H_THIN if family == "DSEG14" else 0     # time digits (DSEG7 default) keep their look
     light, regular = _fonts(family)
     advances = (light.getlength(character), regular.getlength(character))
     canvas_width = round(max(advances)) + round(EM * 0.04) * 2
@@ -50,6 +67,8 @@ def blended_mask(family: str, character: str, target_aspect: float) -> Image.Ima
         ImageDraw.Draw(image).text(((canvas_width - adv) / 2, 0), character, font=font, fill=255)
         if THICKEN:
             image = image.filter(ImageFilter.MaxFilter(THICKEN * 2 + 1))
+        if thin:
+            image = _erode_vertically(image, thin)
         masks.append(image)
     alpha = Image.blend(masks[0], masks[1], REGULAR_WEIGHT)
     centre = canvas_width / 2
@@ -63,6 +82,15 @@ def blended_mask(family: str, character: str, target_aspect: float) -> Image.Ima
 
 def save_glyph(family, character, filename, aspect):
     blended_mask(family, character, aspect).save(OUTPUT / f"{filename}.png", optimize=True)
+
+
+def save_date_digit_halves(character):
+    """Date-row digits: same proportion as the weekday letters, thinner horizontal bars.
+    (The time digits keep seg7_N / seg7_N_t / seg7_N_b unchanged.)"""
+    full = blended_mask("DSEG7", character, ASPECT_14, thin=H_THIN)
+    half = EM // 2
+    full.crop((0, 0, full.width, half)).save(OUTPUT / f"seg7d_{character}_t.png", optimize=True)
+    full.crop((0, half, full.width, EM)).save(OUTPUT / f"seg7d_{character}_b.png", optimize=True)
 
 
 def save_digit_halves(character):
@@ -110,7 +138,7 @@ class Layered:
         # Shadow = same shape, thicker by (total - core), pushed to lower-right.
         self.grow = max(2, round((self.total - self.core) * 0.6))
 
-    def stroke(self, p0, p1):
+    def stroke(self, p0, p1, weight=0.8, shadow_dx=None):
         """Straight stroke from tip p0 to tip p1 with pointed (chamfered) ends.
 
         Like the segments of the font, the ends are cut at 45 degrees instead
@@ -118,8 +146,8 @@ class Layered:
         which look heavier than vertical strokes), measured perpendicular to the
         stroke. The shadow copy is thicker and nudged to the right.
         """
-        for img, extra, shift in ((self.light, 0, 0), (self.regular, self.grow, self.grow / 2)):
-            half = (self.core * 0.8 + extra) / 2
+        for img, extra, shift in ((self.light, 0, 0), (self.regular, self.grow, self.grow / 2 if shadow_dx is None else shadow_dx)):
+            half = (self.core * weight + extra) / 2
             (x0, y0), (x1, y1) = p0, p1
             length = math.hypot(x1 - x0, y1 - y0)
             ux, uy = (x1 - x0) / length, (y1 - y0) / length
@@ -152,21 +180,27 @@ class Layered:
 
 
 def quote_glyph():
-    g = Layered(round(EM * ASPECT_7))
+    g = Layered(round(EM * ASPECT_14))
     cx = g.size[0] / 2
     g.stroke((cx + 5, 2), (cx - 5, 96))
     return g.result()
 
 
 def slash_glyph():
-    """Slash: two diagonal segments (upper / lower) whose tips meet at the centre."""
-    g = Layered(round(EM * ASPECT_NARROW))
+    """Slash: the diagonal of the font's N, mirrored (the other diagonal of the 14-segment cell).
+
+    Same angle (about 29 degrees), thickness and shadow as N's diagonal; like N it is two
+    segments with pointed ends that meet in the middle with a small gap.
+    """
+    g = Layered(round(EM * ASPECT_14))
     w = g.size[0]
-    m = (g.core + g.grow) / 2 + 2
-    top, bottom = (w - m, 1), (m, 239)
-    centre = ((top[0] + bottom[0]) / 2, (top[1] + bottom[1]) / 2)
-    g.stroke(top, centre)
-    g.stroke(centre, bottom)
+    slope = 0.5625                       # N diagonal: dx per dy, measured on the 204px wide glyph
+    mid_x, mid_y = w / 2, EM / 2
+    def x_at(y):                         # mirrored: runs from upper right to lower left
+        return mid_x - slope * (y - mid_y)
+    gap = 5
+    g.stroke((x_at(4), 4), (x_at(mid_y - gap), mid_y - gap), shadow_dx=-g.grow / 2)
+    g.stroke((x_at(mid_y + gap), mid_y + gap), (x_at(236), 236), shadow_dx=-g.grow / 2)
     return g.result()
 
 
@@ -179,35 +213,94 @@ def colon_glyph():
     return g.result()
 
 
-def r_glyph():
-    """DSEG14 R with the right leg redrawn longer, down to the baseline."""
-    base = blended_mask("DSEG14", "R", ASPECT_7)
+def s_glyph(aspect: float) -> Image.Image:
+    """DSEG14 S without its two diagonal segments (reads as a plain '5' with a split middle bar)."""
+    base = blended_mask("DSEG14", "S", aspect)
     alpha = base.split()[3]
     w, h = alpha.size
-    # locate stem and bowl to place the leg
-    stem_x, stem_core = _run(alpha, 200, 0, 200)
-    right = max(x for x in range(w) if alpha.getpixel((x, 60)) > 200)
-    centre_x = w / 2 + 2
-    bar_y = max(y for y in range(h) if alpha.getpixel((int(centre_x - 20), y)) > 200 and y < 150)
-    ImageDraw.Draw(alpha).rectangle([stem_x + stem_core + 14, bar_y + 3, w, h], fill=0)
-    layers = Layered(w)
-    # 脚は中央の横棒から少し切り離す（他のセグメント同士と同じ隙間）
-    layers.stroke((centre_x, bar_y + 9), (right - 6, 239))
-    leg = layers.result().split()[3]
-    out = Image.new("L", (w, h), 0)
-    out.paste(alpha)
-    out = Image.composite(Image.new("L", (w, h), 255), out, Image.eval(leg, lambda v: 255 if v > 250 else 0))
-    # keep semi-transparent shadow of the leg too
-    out = Image.merge("L", [Image.fromarray(__import__("numpy").maximum(
-        __import__("numpy").array(out), __import__("numpy").array(leg)))]) if False else _lighten(out, leg)
+    d = ImageDraw.Draw(alpha)
+    # coordinates measured on the 204px wide glyph, kept as fractions of the width
+    for x0, x1, y0, y1 in ((52, 100, 22, 106),      # upper-left diagonal
+                           (100, 152, 130, 218)):   # lower-right diagonal
+        d.rectangle([w * x0 / 204, y0, w * x1 / 204, y1], fill=0)
+    # the middle bars: take the diagonal-free ones from E, which clears the left-over tips
+    box = (round(w * 56 / 204), 96, round(w * 152 / 204), 138)
+    e_alpha = blended_mask("DSEG14", "E", aspect).split()[3]
+    alpha.paste(e_alpha.crop(box), box)
     rgba = Image.new("RGBA", (w, h), (255, 255, 255, 0))
-    rgba.putalpha(out)
+    rgba.putalpha(alpha)
+    return rgba
+
+
+def r_glyph(aspect: float) -> Image.Image:
+    """DSEG14 R whose leg (the font's own lower-right diagonal) is stretched down to near the baseline."""
+    base = blended_mask("DSEG14", "R", aspect)
+    alpha = base.split()[3]
+    w, h = alpha.size
+    x0 = round(w * 96 / 204)
+    region = alpha.crop((x0, 129, w, h))
+    tail = region.point(lambda v: 255 if v > 30 else 0).getbbox()      # leg including its soft shadow
+    core = region.point(lambda v: 255 if v > 128 else 0).getbbox()     # solid part only
+    top = 129 + tail[1]
+    tail_bottom = 129 + tail[3]
+    core_bottom = 129 + core[3]
+    factor = (LEG_BOTTOM_Y - top) / (core_bottom - top)
+    leg = alpha.crop((x0, top, w, tail_bottom))
+    ImageDraw.Draw(alpha).rectangle([x0, top, w, tail_bottom], fill=0)
+    alpha.paste(leg.resize((w - x0, round(leg.height * factor)), Image.Resampling.LANCZOS), (x0, top))
+    rgba = Image.new("RGBA", (w, h), (255, 255, 255, 0))
+    rgba.putalpha(alpha)
     return rgba
 
 
 def _lighten(a, b):
     from PIL import ImageChops
     return ImageChops.lighter(a, b)
+
+
+def center_stem_glyph(character: str, aspect: float = None) -> Image.Image:
+    """T / I / D of DSEG14 with the centre stem redrawn as two ordinary segments.
+
+    The font's centre stem tapers to a needle over about 20% of the height on
+    each side of the middle, which looks like a big cut in a small widget.
+    Here the stem is two segments with the same short 45-degree ends as the
+    vertical segments of the digits, separated by a small gap at the middle.
+    """
+    import numpy as np
+    base = blended_mask("DSEG14", character, aspect or ASPECT_14)
+    alpha = base.split()[3]
+    w, h = alpha.size
+    arr = np.array(alpha)
+    widths = [(arr[y] > 128).sum() for y in range(h)]
+    probe = 70                                   # a row inside the plain part of the stem
+    lo, hi = int(w * 0.3), int(w * 0.7)           # only the centre stem (D also has a right-hand vertical)
+    xs = np.where(arr[probe, lo:hi] > 128)[0] + lo
+    cx = (xs.min() + xs.max()) / 2
+    core = np.where(arr[probe, lo:hi] > 200)[0] + lo
+    # shadow side: where the soft rim sits relative to the solid core
+    shadow_dx = (xs.max() - core.max()) - (core.min() - xs.min())
+    shadow_dx = max(-4, min(4, shadow_dx / 2))
+    top_bar = next(y for y in range(h) if widths[y] < 90 and y > 5)       # first narrow row under the top bar
+    bottom_bar = next((y for y in range(h - 1, 0, -1) if widths[y] < 90), h - 1) if character in "ID" else None
+    half_w = (xs.max() - xs.min()) / 2 + 6
+    ImageDraw.Draw(alpha).rectangle(
+        [cx - half_w, top_bar + 10, cx + half_w, (bottom_bar - 14) if bottom_bar else h], fill=0)
+    layers = Layered(w)
+    layers.core, layers.total = layers.core, layers.total
+    gap = 5
+    # the pointed end starts deep inside the bar so that it is not visible there
+    layers.stroke((cx, max(0, top_bar - 22)), (cx, h / 2 - gap), weight=1.0, shadow_dx=shadow_dx)
+    # T: the free bottom end is cut flat (horizontally) like the font; I: the end hides in the bottom bar
+    lower_end = min(h - 1, bottom_bar + 22) if bottom_bar else 260
+    layers.stroke((cx, h / 2 + gap), (cx, lower_end), weight=1.0, shadow_dx=shadow_dx)
+    from PIL import ImageChops
+    stem = layers.result().split()[3]
+    if not bottom_bar:
+        ImageDraw.Draw(stem).rectangle([0, FLAT_BOTTOM_Y, w, h], fill=0)   # flat cut of the T's lower end
+    out = ImageChops.lighter(alpha, stem)
+    rgba = Image.new("RGBA", (w, h), (255, 255, 255, 0))
+    rgba.putalpha(out)
+    return rgba
 
 
 def main() -> None:
@@ -217,13 +310,17 @@ def main() -> None:
     for character in "0123456789":
         save_glyph("DSEG7", character, f"seg7_{character}", ASPECT_7)
         save_digit_halves(character)
+        save_date_digit_halves(character)
     # Hand-drawn glyphs (override the plain font versions of R, ' / :).
-    r_glyph().save(OUTPUT / "seg14_r.png", optimize=True)
     quote_glyph().save(OUTPUT / "seg14_quote.png", optimize=True)
     slash_glyph().save(OUTPUT / "seg14_slash.png", optimize=True)
     colon_glyph().save(OUTPUT / "seg14_colon.png", optimize=True)
+    for character in "TID":
+        center_stem_glyph(character).save(OUTPUT / f"seg14_{character.lower()}.png", optimize=True)
+    s_glyph(ASPECT_14).save(OUTPUT / "seg14_s.png", optimize=True)
+    r_glyph(ASPECT_14).save(OUTPUT / "seg14_r.png", optimize=True)
     core, total = stem_widths()
-    print(f"Created 59 glyph masks (stem core {core}px / total {total}px).")
+    print(f"Created 59 glyph masks + 20 date digit halves (stem core {core}px / total {total}px).")
 
 
 if __name__ == "__main__":

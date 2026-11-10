@@ -160,8 +160,9 @@ class FlipClockWidget : AppWidgetProvider() {
         }
         private fun idOf(context: Context, name: String): Int =
             context.resources.getIdentifier(name, "id", context.packageName)
-        private fun halfDrawable(context: Context, digit: Int, half: String): Int =
-            context.resources.getIdentifier("seg7_${digit}_$half", "drawable", context.packageName)
+        /** 日付の数字は曜日の文字と同じ縦横比の専用画像(seg7d_)、時刻の数字は従来の画像(seg7_) */
+        private fun halfDrawable(context: Context, family: String, digit: Int, half: String): Int =
+            context.resources.getIdentifier("${family}_${digit}_$half", "drawable", context.packageName)
 
         /**
          * パタパタ時計の仕組み（1桁 = 上半分/下半分の静止画 + 上下2枚の「羽根」）
@@ -193,11 +194,12 @@ class FlipClockWidget : AppWidgetProvider() {
             val fb0 = idOf(context, "${prefix}_fb0")
             val fb1 = idOf(context, "${prefix}_fb1")
             val panel = context.getColor(if (prefix.startsWith("date")) R.color.widget_date_panel else R.color.widget_time_panel)
-            val newTop = halfDrawable(context, digit, "t")
-            val newBottom = halfDrawable(context, digit, "b")
+            val family = if (prefix.startsWith("date")) "seg7d" else "seg7"
+            val newTop = halfDrawable(context, family, digit, "t")
+            val newBottom = halfDrawable(context, family, digit, "b")
             if (storedValue >= 0 && storedValue != digit) {
-                val oldTop = halfDrawable(context, storedValue, "t")
-                val oldBottom = halfDrawable(context, storedValue, "b")
+                val oldTop = halfDrawable(context, family, storedValue, "t")
+                val oldBottom = halfDrawable(context, family, storedValue, "b")
                 // 奥には新しい上半分、手前には古い上半分の羽根（背景つきで隠しながら畳まれる）
                 views.setImageViewResource(top, newTop)
                 views.setImageViewResource(bot, oldBottom)

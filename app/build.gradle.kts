@@ -27,7 +27,7 @@ android {
         applicationId = "jp.manus.flipdateclock"
         minSdk = 26
         targetSdk = 34
-        versionCode = 18
-        versionName = "1.14.1"
+        versionCode = 21
+        versionName = "1.15.0"
     }
 }
