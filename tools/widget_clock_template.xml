@@ -1,7 +1,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:gravity="center_vertical">
     <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical" android:gravity="center" android:padding="3dp" android:background="@color/widget_date_panel">
         <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center">
-            <FrameLayout android:id="@+id/era_cell" android:layout_width="20dp" android:layout_height="52dp">
+            <FrameLayout android:id="@+id/era_cell" android:layout_width="18dp" android:layout_height="52dp">
         <ImageView android:id="@+id/era_prefix" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/seg14_quote" android:scaleType="fitCenter" android:tint="@color/widget_text" />
         <ImageView android:id="@+id/era_cell_node_tl" android:layout_width="3dp" android:layout_height="3dp" android:visibility="gone" android:src="@drawable/segment_node" android:scaleType="fitXY" android:layout_gravity="top|start" android:layout_marginStart="3dp" android:layout_marginTop="4dp" />
         <ImageView android:id="@+id/era_cell_node_tr" android:layout_width="3dp" android:layout_height="3dp" android:visibility="gone" android:src="@drawable/segment_node" android:scaleType="fitXY" android:layout_gravity="top|end" android:layout_marginEnd="3dp" android:layout_marginTop="4dp" />
@@ -10,9 +10,8 @@
         <ImageView android:id="@+id/era_cell_node_ml" android:layout_width="3dp" android:layout_height="3dp" android:visibility="gone" android:src="@drawable/segment_node" android:scaleType="fitXY" android:layout_gravity="center_vertical|start" android:layout_marginStart="3dp" />
         <ImageView android:id="@+id/era_cell_node_mr" android:layout_width="3dp" android:layout_height="3dp" android:visibility="gone" android:src="@drawable/segment_node" android:scaleType="fitXY" android:layout_gravity="center_vertical|end" android:layout_marginEnd="3dp" />
         <ImageView android:id="@+id/era_cell_node_center" android:layout_width="3dp" android:layout_height="3dp" android:visibility="gone" android:src="@drawable/segment_node" android:scaleType="fitXY" android:layout_gravity="center" />
-        <ImageView android:layout_width="match_parent" android:layout_height="1dp" android:layout_gravity="center_vertical" android:background="@color/widget_date_panel" />
     </FrameLayout>
-            <FrameLayout android:layout_width="20dp" android:layout_height="match_parent">
+            <FrameLayout android:layout_width="18dp" android:layout_height="match_parent">
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
                 <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
                     <ImageView android:id="@+id/date_digit_0_top" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/seg7_0_t" android:tint="@color/widget_text" android:scaleType="fitEnd" />
@@ -31,7 +30,7 @@
             </LinearLayout>
             <ImageView android:layout_width="match_parent" android:layout_height="1dp" android:layout_gravity="center_vertical" android:background="@color/widget_date_panel" />
         </FrameLayout>
-            <FrameLayout android:layout_width="20dp" android:layout_height="match_parent">
+            <FrameLayout android:layout_width="18dp" android:layout_height="match_parent">
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
                 <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
                     <ImageView android:id="@+id/date_digit_1_top" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/seg7_0_t" android:tint="@color/widget_text" android:scaleType="fitEnd" />
@@ -50,11 +49,8 @@
             </LinearLayout>
             <ImageView android:layout_width="match_parent" android:layout_height="1dp" android:layout_gravity="center_vertical" android:background="@color/widget_date_panel" />
         </FrameLayout>
-            <FrameLayout android:layout_width="12dp" android:layout_height="match_parent">
-                <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/seg14_slash" android:scaleType="fitCenter" android:tint="@color/widget_text" />
-                <ImageView android:layout_width="match_parent" android:layout_height="1dp" android:layout_gravity="center_vertical" android:background="@color/widget_date_panel" />
-            </FrameLayout>
-            <FrameLayout android:layout_width="20dp" android:layout_height="match_parent">
+            <ImageView android:layout_width="11dp" android:layout_height="match_parent" android:src="@drawable/seg14_slash" android:scaleType="fitCenter" android:tint="@color/widget_text" />
+            <FrameLayout android:layout_width="18dp" android:layout_height="match_parent">
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
                 <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
                     <ImageView android:id="@+id/date_digit_2_top" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/seg7_0_t" android:tint="@color/widget_text" android:scaleType="fitEnd" />
@@ -73,7 +69,7 @@
             </LinearLayout>
             <ImageView android:layout_width="match_parent" android:layout_height="1dp" android:layout_gravity="center_vertical" android:background="@color/widget_date_panel" />
         </FrameLayout>
-            <FrameLayout android:layout_width="20dp" android:layout_height="match_parent">
+            <FrameLayout android:layout_width="18dp" android:layout_height="match_parent">
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
                 <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
                     <ImageView android:id="@+id/date_digit_3_top" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/seg7_0_t" android:tint="@color/widget_text" android:scaleType="fitEnd" />
@@ -92,11 +88,8 @@
             </LinearLayout>
             <ImageView android:layout_width="match_parent" android:layout_height="1dp" android:layout_gravity="center_vertical" android:background="@color/widget_date_panel" />
         </FrameLayout>
-            <FrameLayout android:layout_width="12dp" android:layout_height="match_parent">
-                <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/seg14_slash" android:scaleType="fitCenter" android:tint="@color/widget_text" />
-                <ImageView android:layout_width="match_parent" android:layout_height="1dp" android:layout_gravity="center_vertical" android:background="@color/widget_date_panel" />
-            </FrameLayout>
-            <FrameLayout android:layout_width="20dp" android:layout_height="match_parent">
+            <ImageView android:layout_width="11dp" android:layout_height="match_parent" android:src="@drawable/seg14_slash" android:scaleType="fitCenter" android:tint="@color/widget_text" />
+            <FrameLayout android:layout_width="18dp" android:layout_height="match_parent">
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
                 <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
                     <ImageView android:id="@+id/date_digit_4_top" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/seg7_0_t" android:tint="@color/widget_text" android:scaleType="fitEnd" />
@@ -115,7 +108,7 @@
             </LinearLayout>
             <ImageView android:layout_width="match_parent" android:layout_height="1dp" android:layout_gravity="center_vertical" android:background="@color/widget_date_panel" />
         </FrameLayout>
-            <FrameLayout android:layout_width="20dp" android:layout_height="match_parent">
+            <FrameLayout android:layout_width="18dp" android:layout_height="match_parent">
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
                 <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
                     <ImageView android:id="@+id/date_digit_5_top" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/seg7_0_t" android:tint="@color/widget_text" android:scaleType="fitEnd" />
@@ -136,7 +129,7 @@
         </FrameLayout>
         </LinearLayout>
         <LinearLayout android:layout_width="match_parent" android:layout_height="40dp" android:orientation="horizontal" android:gravity="center">
-            <FrameLayout android:id="@+id/day_0_cell" android:layout_width="20dp" android:layout_height="38dp">
+            <FrameLayout android:id="@+id/day_0_cell" android:layout_width="17dp" android:layout_height="38dp">
         <ImageView android:id="@+id/day_0" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/seg14_m" android:scaleType="fitCenter" android:tint="@color/widget_text" />
         <ImageView android:id="@+id/day_0_cell_node_tl" android:layout_width="2.5dp" android:layout_height="2.5dp" android:visibility="gone" android:src="@drawable/segment_node" android:scaleType="fitXY" android:layout_gravity="top|start" android:layout_marginStart="2dp" android:layout_marginTop="4dp" />
         <ImageView android:id="@+id/day_0_cell_node_tr" android:layout_width="2.5dp" android:layout_height="2.5dp" android:visibility="gone" android:src="@drawable/segment_node" android:scaleType="fitXY" android:layout_gravity="top|end" android:layout_marginEnd="2dp" android:layout_marginTop="4dp" />
@@ -146,7 +139,7 @@
         <ImageView android:id="@+id/day_0_cell_node_mr" android:layout_width="2.5dp" android:layout_height="2.5dp" android:visibility="gone" android:src="@drawable/segment_node" android:scaleType="fitXY" android:layout_gravity="center_vertical|end" android:layout_marginEnd="2dp" />
         <ImageView android:id="@+id/day_0_cell_node_center" android:layout_width="2.5dp" android:layout_height="2.5dp" android:visibility="gone" android:src="@drawable/segment_node" android:scaleType="fitXY" android:layout_gravity="center" />
     </FrameLayout>
-            <FrameLayout android:id="@+id/day_1_cell" android:layout_width="20dp" android:layout_height="38dp">
+            <FrameLayout android:id="@+id/day_1_cell" android:layout_width="17dp" android:layout_height="38dp">
         <ImageView android:id="@+id/day_1" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/seg14_o" android:scaleType="fitCenter" android:tint="@color/widget_text" />
         <ImageView android:id="@+id/day_1_cell_node_tl" android:layout_width="2.5dp" android:layout_height="2.5dp" android:visibility="gone" android:src="@drawable/segment_node" android:scaleType="fitXY" android:layout_gravity="top|start" android:layout_marginStart="2dp" android:layout_marginTop="4dp" />
         <ImageView android:id="@+id/day_1_cell_node_tr" android:layout_width="2.5dp" android:layout_height="2.5dp" android:visibility="gone" android:src="@drawable/segment_node" android:scaleType="fitXY" android:layout_gravity="top|end" android:layout_marginEnd="2dp" android:layout_marginTop="4dp" />
@@ -156,7 +149,7 @@
         <ImageView android:id="@+id/day_1_cell_node_mr" android:layout_width="2.5dp" android:layout_height="2.5dp" android:visibility="gone" android:src="@drawable/segment_node" android:scaleType="fitXY" android:layout_gravity="center_vertical|end" android:layout_marginEnd="2dp" />
         <ImageView android:id="@+id/day_1_cell_node_center" android:layout_width="2.5dp" android:layout_height="2.5dp" android:visibility="gone" android:src="@drawable/segment_node" android:scaleType="fitXY" android:layout_gravity="center" />
     </FrameLayout>
-            <FrameLayout android:id="@+id/day_2_cell" android:layout_width="20dp" android:layout_height="38dp">
+            <FrameLayout android:id="@+id/day_2_cell" android:layout_width="17dp" android:layout_height="38dp">
         <ImageView android:id="@+id/day_2" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/seg14_n" android:scaleType="fitCenter" android:tint="@color/widget_text" />
         <ImageView android:id="@+id/day_2_cell_node_tl" android:layout_width="2.5dp" android:layout_height="2.5dp" android:visibility="gone" android:src="@drawable/segment_node" android:scaleType="fitXY" android:layout_gravity="top|start" android:layout_marginStart="2dp" android:layout_marginTop="4dp" />
         <ImageView android:id="@+id/day_2_cell_node_tr" android:layout_width="2.5dp" android:layout_height="2.5dp" android:visibility="gone" android:src="@drawable/segment_node" android:scaleType="fitXY" android:layout_gravity="top|end" android:layout_marginEnd="2dp" android:layout_marginTop="4dp" />
@@ -171,7 +164,7 @@
     </LinearLayout>
     <TextView android:layout_width="2dp" android:layout_height="match_parent" android:background="@color/widget_divider" />
     <LinearLayout android:id="@+id/time_flipper" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="horizontal" android:gravity="center" android:background="@color/widget_time_panel">
-        <FrameLayout android:layout_width="35dp" android:layout_height="match_parent">
+        <FrameLayout android:layout_width="38dp" android:layout_height="match_parent">
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
                 <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
                     <ImageView android:id="@+id/time_digit_0_top" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/seg7_0_t" android:tint="@color/widget_text" android:scaleType="fitEnd" />
@@ -190,7 +183,7 @@
             </LinearLayout>
             <ImageView android:layout_width="match_parent" android:layout_height="1dp" android:layout_gravity="center_vertical" android:background="@color/widget_time_panel" />
         </FrameLayout>
-            <FrameLayout android:layout_width="35dp" android:layout_height="match_parent">
+            <FrameLayout android:layout_width="38dp" android:layout_height="match_parent">
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
                 <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
                     <ImageView android:id="@+id/time_digit_1_top" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/seg7_0_t" android:tint="@color/widget_text" android:scaleType="fitEnd" />
@@ -209,8 +202,8 @@
             </LinearLayout>
             <ImageView android:layout_width="match_parent" android:layout_height="1dp" android:layout_gravity="center_vertical" android:background="@color/widget_time_panel" />
         </FrameLayout>
-            <ImageView android:layout_width="14dp" android:layout_height="match_parent" android:src="@drawable/seg14_colon" android:scaleType="fitCenter" android:tint="@color/widget_text" />
-            <FrameLayout android:layout_width="35dp" android:layout_height="match_parent">
+            <ImageView android:layout_width="16dp" android:layout_height="match_parent" android:src="@drawable/seg14_colon" android:scaleType="fitCenter" android:tint="@color/widget_text" />
+            <FrameLayout android:layout_width="38dp" android:layout_height="match_parent">
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
                 <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
                     <ImageView android:id="@+id/time_digit_2_top" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/seg7_0_t" android:tint="@color/widget_text" android:scaleType="fitEnd" />
@@ -229,7 +222,7 @@
             </LinearLayout>
             <ImageView android:layout_width="match_parent" android:layout_height="1dp" android:layout_gravity="center_vertical" android:background="@color/widget_time_panel" />
         </FrameLayout>
-            <FrameLayout android:layout_width="35dp" android:layout_height="match_parent">
+            <FrameLayout android:layout_width="38dp" android:layout_height="match_parent">
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
                 <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
                     <ImageView android:id="@+id/time_digit_3_top" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/seg7_0_t" android:tint="@color/widget_text" android:scaleType="fitEnd" />

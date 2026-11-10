@@ -2,9 +2,11 @@
 """Generate the widget layouts and flip animations from tools/widget_clock_template.xml.
 
 The speed setting (settings screen) switches between 5 layouts, because a
-RemoteViews cannot change animation timings at run time. Digits also start
-flipping one after another from the left: the n-th digit of a panel starts
-STAGGER_MS * n later (so 09:59 -> 10:00 ripples from the left).
+RemoteViews cannot change animation timings at run time.
+
+Flip timing is per 2-digit unit (year / month / day / hour / minute): the tens
+digits of every unit start together, and the units digits start STAGGER_MS
+later. Digits that do not change simply do not move.
 
 Edit DURATIONS_MS / STAGGER_MS and run:  python3 tools/generate_layouts.py
 (Keep DURATIONS_MS in sync with the labels in SettingsActivity.kt.)
@@ -16,10 +18,11 @@ ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / "app" / "src" / "main" / "res"
 TEMPLATE = ROOT / "tools" / "widget_clock_template.xml"
 DURATIONS_MS = [80, 120, 170, 260, 400]   # speed 0..4 (2 = normal -> widget_clock.xml)
-STAGGER_MS = 100
-POSITIONS = 6                              # date row has 6 digits (time row uses the first 4)
+STAGGER_MS = 100                           # units digit starts this much later than the tens digit
+KIND = ["十の位", "一の位"]
+POSITIONS = 2                              # 0 = tens digit, 1 = units digit
 
-OUT = '''<!-- 上半分のパタン：中央線を軸に上半分が下へ畳まれる（速さ{speed} {d}ms / 桁{pos}は{off}ms遅れ） -->
+OUT = '''<!-- 上半分のパタン：中央線を軸に上半分が下へ畳まれる（速さ{speed} {d}ms / {kind}は{off}ms遅れ） -->
 <set xmlns:android="http://schemas.android.com/apk/res/android" android:shareInterpolator="false" android:fillAfter="true">
     <scale
         android:fromXScale="1.0" android:toXScale="1.0"
@@ -29,7 +32,7 @@ OUT = '''<!-- 上半分のパタン：中央線を軸に上半分が下へ畳ま
         android:startOffset="{off}" android:duration="{d}" />
 </set>
 '''
-IN = '''<!-- 下半分のパタン：上半分が畳み終わった後、中央線から下半分が降りて着地する（速さ{speed} {d}ms / 桁{pos}は{off}ms遅れ） -->
+IN = '''<!-- 下半分のパタン：上半分が畳み終わった後、中央線から下半分が降りて着地する（速さ{speed} {d}ms / {kind}は{off}ms遅れ） -->
 <set xmlns:android="http://schemas.android.com/apk/res/android" android:shareInterpolator="false" android:fillAfter="true">
     <scale
         android:fromXScale="1.0" android:toXScale="1.0"
@@ -45,15 +48,15 @@ def main():
     (RES / "anim").mkdir(parents=True, exist_ok=True)
     for speed, d in enumerate(DURATIONS_MS):
         for pos in range(POSITIONS):
-            off = STAGGER_MS * pos
+            off = STAGGER_MS * pos  # tens: 0, units: STAGGER_MS
             (RES / "anim" / f"widget_fold_out_s{speed}_p{pos}.xml").write_text(
-                OUT.format(speed=speed, d=d, pos=pos, off=off), encoding="utf-8")
+                OUT.format(speed=speed, d=d, kind=KIND[pos], off=off), encoding="utf-8")
             (RES / "anim" / f"widget_fold_in_s{speed}_p{pos}.xml").write_text(
-                IN.format(speed=speed, d=d, pos=pos, off=off, start=off + d), encoding="utf-8")
+                IN.format(speed=speed, d=d, kind=KIND[pos], off=off, start=off + d), encoding="utf-8")
 
         def fill(match):
             block = match.group(0)
-            pos = int(re.search(r"(?:date|time)_digit_(\d)_top", block).group(1))
+            pos = int(re.search(r"(?:date|time)_digit_(\d)_top", block).group(1)) % 2  # even index = tens digit
             return (block.replace("@anim/@@OUT@@", f"@anim/widget_fold_out_s{speed}_p{pos}")
                          .replace("@anim/@@IN@@", f"@anim/widget_fold_in_s{speed}_p{pos}"))
 
