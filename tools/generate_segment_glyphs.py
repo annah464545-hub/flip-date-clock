@@ -15,7 +15,7 @@ Requires Pillow. Font inputs are copied unchanged under assets/source-fonts.
 """
 import math
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "assets" / "source-fonts"
@@ -187,21 +187,20 @@ def quote_glyph():
 
 
 def slash_glyph():
-    """Slash: the diagonal of the font's N, mirrored (the other diagonal of the 14-segment cell).
+    """Slash: the diagonal of the font's N, mirrored left-right (the other diagonal of the 14-segment cell).
 
-    Same angle (about 29 degrees), thickness and shadow as N's diagonal; like N it is two
-    segments with pointed ends that meet in the middle with a small gap.
+    It is cut out of the real N glyph (the two vertical strokes at x<=52 and x>=152 are removed), so the
+    wedge shape, thickness and shadow are exactly N's, only reversed.
     """
-    g = Layered(round(EM * ASPECT_14))
-    w = g.size[0]
-    slope = 0.5625                       # N diagonal: dx per dy, measured on the 204px wide glyph
-    mid_x, mid_y = w / 2, EM / 2
-    def x_at(y):                         # mirrored: runs from upper right to lower left
-        return mid_x - slope * (y - mid_y)
-    gap = 5
-    g.stroke((x_at(4), 4), (x_at(mid_y - gap), mid_y - gap), shadow_dx=-g.grow / 2)
-    g.stroke((x_at(mid_y + gap), mid_y + gap), (x_at(236), 236), shadow_dx=-g.grow / 2)
-    return g.result()
+    import numpy as np
+    n = np.array(blended_mask("DSEG14", "N", ASPECT_14).split()[3])
+    n[:, :53] = 0
+    n[:, 152:] = 0
+    n[n < 24] = 0                          # faint rim of the removed verticals
+    mirrored = ImageOps.mirror(Image.fromarray(n))
+    rgba = Image.new("RGBA", mirrored.size, (255, 255, 255, 0))
+    rgba.putalpha(mirrored)
+    return rgba
 
 
 def colon_glyph():
