@@ -29,6 +29,7 @@ SIDE_PAD = 24              # px kept on each side of the cropped glyph (EM=240)
 ASPECT_7 = 0.70            # digits (date cell 23dp x ~33dp, time cell 32dp)
 ASPECT_14 = 0.85           # letters, date digits, era letter, slash, apostrophe (all share one proportion)
 ASPECT_NARROW = 0.42       # slash and colon (14dp wide, digit height)
+V_THICK = 2                # px (EM=240) vertical strokes are made thicker by 2*V_THICK (all glyphs)
 H_THIN = 2                 # px (EM=240) horizontal bars are made thinner by 2*H_THIN (letters + date digits only)
 THICKEN = 1                # px (EM=240) every stroke is grown by on each side
 LEG_BOTTOM_Y = 230           # R leg: y (EM=240) where the solid part of the leg ends
@@ -41,6 +42,18 @@ GLYPH_LEFT, GLYPH_RIGHT = -74, 75
 def _fonts(family):
     return (ImageFont.truetype(str(SOURCE / f"{family}Modern-Light.ttf"), EM),
             ImageFont.truetype(str(SOURCE / f"{family}Modern-Regular.ttf"), EM))
+
+
+def _dilate_horizontally(image: Image.Image, k: int) -> Image.Image:
+    """Grow every shape by k px at its left and right only: vertical strokes get thicker."""
+    import numpy as np
+    a = np.array(image)
+    out = a.copy()
+    for dx in range(1, k + 1):
+        left = np.zeros_like(a); left[:, dx:] = a[:, :-dx]
+        right = np.zeros_like(a); right[:, :-dx] = a[:, dx:]
+        out = np.maximum(out, np.maximum(left, right))
+    return Image.fromarray(out)
 
 
 def _erode_vertically(image: Image.Image, k: int) -> Image.Image:
@@ -67,6 +80,8 @@ def blended_mask(family: str, character: str, target_aspect: float, thin=None) -
         ImageDraw.Draw(image).text(((canvas_width - adv) / 2, 0), character, font=font, fill=255)
         if THICKEN:
             image = image.filter(ImageFilter.MaxFilter(THICKEN * 2 + 1))
+        if V_THICK:
+            image = _dilate_horizontally(image, V_THICK)
         if thin:
             image = _erode_vertically(image, thin)
         masks.append(image)
