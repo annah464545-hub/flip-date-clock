@@ -5,10 +5,20 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # GitHubでリリースを公開（Publish release）すると、APKをビルドしてそのリリースに自動で添付します
+  release:
+    types: [published]
+  # すでに公開済みのリリースにAPKを後から添付したいときは、Actions画面の「Run workflow」で
+  # リリースのタグ名（例: v1.0.0）を入力します。空欄ならビルドだけ行います
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "APKを添付する既存リリースのタグ名（空欄ならビルドのみ）"
+        required: false
+        default: ""
 
 permissions:
-  contents: read
+  contents: write   # リリースにファイルを添付するために必要
 
 jobs:
   build:
@@ -38,10 +48,25 @@ jobs:
       - name: Build APK
         run: gradle --no-daemon assembleDebug
 
+      - name: Name the APK (PatapataClock-<versionName>.apk)
+        id: apk
+        run: |
+          VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          FILE="PatapataClock-${VERSION}.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$FILE"
+          echo "file=$FILE" >> "$GITHUB_OUTPUT"
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: flip-date-clock-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ steps.apk.outputs.file }}
           if-no-files-found: error
           retention-days: 14
+
+      - name: Attach APK to the release
+        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.release_tag }}
+        run: gh release upload "$TAG" "${{ steps.apk.outputs.file }}" --clobber --repo "${{ github.repository }}"
