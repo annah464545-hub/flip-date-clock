@@ -60,7 +60,7 @@ def main():
             return (block.replace("@anim/@@OUT@@", f"@anim/widget_fold_out_s{speed}_p{pos}")
                          .replace("@anim/@@IN@@", f"@anim/widget_fold_in_s{speed}_p{pos}"))
 
-        text = re.sub(r'<FrameLayout android:layout_width="\d+dp" android:layout_height="match_parent">\s*'
+        text = re.sub(r'<FrameLayout android:layout_width="\d+dp" android:layout_height="(?:match_parent|\d+dp)">\s*'
                       r'<LinearLayout.*?</LinearLayout>\s*<ImageView[^>]*/>\s*</FrameLayout>',
                       fill, template, flags=re.S)
         name = "widget_clock.xml" if speed == 2 else f"widget_clock_s{speed}.xml"
