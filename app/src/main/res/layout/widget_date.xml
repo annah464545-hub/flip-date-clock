@@ -1,1 +1,192 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="6dp" android:background="@color/widget_time_panel"><TextView android:id="@+id/widget_date" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:textColor="@color/widget_text" android:textSize="20sp" android:fontFamily="monospace" android:textStyle="bold" /></LinearLayout>
+<?xml version='1.0' encoding='utf-8'?>
+<LinearLayout xmlns:ns0="http://schemas.android.com/apk/res/android" ns0:id="@+id/widget_root" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:orientation="horizontal" ns0:gravity="center" ns0:padding="3dp" ns0:background="@color/widget_time_panel" ns0:tag=""><FrameLayout ns0:layout_width="14dp" ns0:layout_height="24dp" ns0:visibility="gone" ns0:id="@+id/date_digit_0_frame">
+            <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:orientation="vertical">
+                <FrameLayout ns0:layout_width="match_parent" ns0:layout_height="0dp" ns0:layout_weight="1">
+                    <ImageView ns0:id="@+id/date_digit_0_top" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_t" ns0:tint="@color/widget_text" ns0:scaleType="fitEnd" />
+                    <ViewFlipper ns0:id="@+id/date_digit_0_ft" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:flipInterval="0" ns0:animateFirstView="false" ns0:outAnimation="@anim/widget_fold_out_s2_p0">
+                        <ImageView ns0:id="@+id/date_digit_0_ft0" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_t" ns0:tint="@color/widget_text" ns0:scaleType="fitEnd" />
+                        <ImageView ns0:id="@+id/date_digit_0_ft1" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_t" ns0:tint="@color/widget_text" ns0:scaleType="fitEnd" />
+                    </ViewFlipper>
+                </FrameLayout>
+                <FrameLayout ns0:layout_width="match_parent" ns0:layout_height="0dp" ns0:layout_weight="1">
+                    <ImageView ns0:id="@+id/date_digit_0_bot" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_b" ns0:tint="@color/widget_text" ns0:scaleType="fitStart" />
+                    <ViewFlipper ns0:id="@+id/date_digit_0_fb" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:flipInterval="0" ns0:animateFirstView="false" ns0:inAnimation="@anim/widget_fold_in_s2_p0">
+                        <ImageView ns0:id="@+id/date_digit_0_fb0" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_b" ns0:tint="@color/widget_text" ns0:scaleType="fitStart" ns0:background="@color/widget_date_panel" />
+                        <ImageView ns0:id="@+id/date_digit_0_fb1" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_b" ns0:tint="@color/widget_text" ns0:scaleType="fitStart" ns0:background="@color/widget_date_panel" />
+                    </ViewFlipper>
+                </FrameLayout>
+            </LinearLayout>
+            <ImageView ns0:layout_width="match_parent" ns0:layout_height="1dp" ns0:layout_gravity="center_vertical" ns0:background="@color/widget_date_panel" />
+        </FrameLayout>
+            <FrameLayout ns0:layout_width="14dp" ns0:layout_height="24dp" ns0:visibility="gone" ns0:id="@+id/date_digit_1_frame">
+            <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:orientation="vertical">
+                <FrameLayout ns0:layout_width="match_parent" ns0:layout_height="0dp" ns0:layout_weight="1">
+                    <ImageView ns0:id="@+id/date_digit_1_top" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_t" ns0:tint="@color/widget_text" ns0:scaleType="fitEnd" />
+                    <ViewFlipper ns0:id="@+id/date_digit_1_ft" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:flipInterval="0" ns0:animateFirstView="false" ns0:outAnimation="@anim/widget_fold_out_s2_p1">
+                        <ImageView ns0:id="@+id/date_digit_1_ft0" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_t" ns0:tint="@color/widget_text" ns0:scaleType="fitEnd" />
+                        <ImageView ns0:id="@+id/date_digit_1_ft1" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_t" ns0:tint="@color/widget_text" ns0:scaleType="fitEnd" />
+                    </ViewFlipper>
+                </FrameLayout>
+                <FrameLayout ns0:layout_width="match_parent" ns0:layout_height="0dp" ns0:layout_weight="1">
+                    <ImageView ns0:id="@+id/date_digit_1_bot" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_b" ns0:tint="@color/widget_text" ns0:scaleType="fitStart" />
+                    <ViewFlipper ns0:id="@+id/date_digit_1_fb" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:flipInterval="0" ns0:animateFirstView="false" ns0:inAnimation="@anim/widget_fold_in_s2_p1">
+                        <ImageView ns0:id="@+id/date_digit_1_fb0" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_b" ns0:tint="@color/widget_text" ns0:scaleType="fitStart" ns0:background="@color/widget_date_panel" />
+                        <ImageView ns0:id="@+id/date_digit_1_fb1" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_b" ns0:tint="@color/widget_text" ns0:scaleType="fitStart" ns0:background="@color/widget_date_panel" />
+                    </ViewFlipper>
+                </FrameLayout>
+            </LinearLayout>
+            <ImageView ns0:layout_width="match_parent" ns0:layout_height="1dp" ns0:layout_gravity="center_vertical" ns0:background="@color/widget_date_panel" />
+        </FrameLayout>
+            <ImageView ns0:layout_width="7dp" ns0:layout_height="22dp" ns0:src="@drawable/seg14_slash" ns0:scaleType="fitCenter" ns0:tint="@color/widget_text" /><FrameLayout ns0:layout_width="14dp" ns0:layout_height="24dp" ns0:id="@+id/date_digit_2_frame">
+            <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:orientation="vertical">
+                <FrameLayout ns0:layout_width="match_parent" ns0:layout_height="0dp" ns0:layout_weight="1">
+                    <ImageView ns0:id="@+id/date_digit_2_top" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_t" ns0:tint="@color/widget_text" ns0:scaleType="fitEnd" />
+                    <ViewFlipper ns0:id="@+id/date_digit_2_ft" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:flipInterval="0" ns0:animateFirstView="false" ns0:outAnimation="@anim/widget_fold_out_s2_p0">
+                        <ImageView ns0:id="@+id/date_digit_2_ft0" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_t" ns0:tint="@color/widget_text" ns0:scaleType="fitEnd" />
+                        <ImageView ns0:id="@+id/date_digit_2_ft1" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_t" ns0:tint="@color/widget_text" ns0:scaleType="fitEnd" />
+                    </ViewFlipper>
+                </FrameLayout>
+                <FrameLayout ns0:layout_width="match_parent" ns0:layout_height="0dp" ns0:layout_weight="1">
+                    <ImageView ns0:id="@+id/date_digit_2_bot" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_b" ns0:tint="@color/widget_text" ns0:scaleType="fitStart" />
+                    <ViewFlipper ns0:id="@+id/date_digit_2_fb" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:flipInterval="0" ns0:animateFirstView="false" ns0:inAnimation="@anim/widget_fold_in_s2_p0">
+                        <ImageView ns0:id="@+id/date_digit_2_fb0" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_b" ns0:tint="@color/widget_text" ns0:scaleType="fitStart" ns0:background="@color/widget_date_panel" />
+                        <ImageView ns0:id="@+id/date_digit_2_fb1" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_b" ns0:tint="@color/widget_text" ns0:scaleType="fitStart" ns0:background="@color/widget_date_panel" />
+                    </ViewFlipper>
+                </FrameLayout>
+            </LinearLayout>
+            <ImageView ns0:layout_width="match_parent" ns0:layout_height="1dp" ns0:layout_gravity="center_vertical" ns0:background="@color/widget_date_panel" />
+        </FrameLayout>
+            <FrameLayout ns0:layout_width="14dp" ns0:layout_height="24dp" ns0:id="@+id/date_digit_3_frame">
+            <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:orientation="vertical">
+                <FrameLayout ns0:layout_width="match_parent" ns0:layout_height="0dp" ns0:layout_weight="1">
+                    <ImageView ns0:id="@+id/date_digit_3_top" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_t" ns0:tint="@color/widget_text" ns0:scaleType="fitEnd" />
+                    <ViewFlipper ns0:id="@+id/date_digit_3_ft" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:flipInterval="0" ns0:animateFirstView="false" ns0:outAnimation="@anim/widget_fold_out_s2_p1">
+                        <ImageView ns0:id="@+id/date_digit_3_ft0" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_t" ns0:tint="@color/widget_text" ns0:scaleType="fitEnd" />
+                        <ImageView ns0:id="@+id/date_digit_3_ft1" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_t" ns0:tint="@color/widget_text" ns0:scaleType="fitEnd" />
+                    </ViewFlipper>
+                </FrameLayout>
+                <FrameLayout ns0:layout_width="match_parent" ns0:layout_height="0dp" ns0:layout_weight="1">
+                    <ImageView ns0:id="@+id/date_digit_3_bot" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_b" ns0:tint="@color/widget_text" ns0:scaleType="fitStart" />
+                    <ViewFlipper ns0:id="@+id/date_digit_3_fb" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:flipInterval="0" ns0:animateFirstView="false" ns0:inAnimation="@anim/widget_fold_in_s2_p1">
+                        <ImageView ns0:id="@+id/date_digit_3_fb0" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_b" ns0:tint="@color/widget_text" ns0:scaleType="fitStart" ns0:background="@color/widget_date_panel" />
+                        <ImageView ns0:id="@+id/date_digit_3_fb1" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_b" ns0:tint="@color/widget_text" ns0:scaleType="fitStart" ns0:background="@color/widget_date_panel" />
+                    </ViewFlipper>
+                </FrameLayout>
+            </LinearLayout>
+            <ImageView ns0:layout_width="match_parent" ns0:layout_height="1dp" ns0:layout_gravity="center_vertical" ns0:background="@color/widget_date_panel" />
+        </FrameLayout>
+            <FrameLayout ns0:layout_width="14dp" ns0:layout_height="24dp" ns0:id="@+id/date_digit_4_frame">
+            <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:orientation="vertical">
+                <FrameLayout ns0:layout_width="match_parent" ns0:layout_height="0dp" ns0:layout_weight="1">
+                    <ImageView ns0:id="@+id/date_digit_4_top" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_t" ns0:tint="@color/widget_text" ns0:scaleType="fitEnd" />
+                    <ViewFlipper ns0:id="@+id/date_digit_4_ft" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:flipInterval="0" ns0:animateFirstView="false" ns0:outAnimation="@anim/widget_fold_out_s2_p0">
+                        <ImageView ns0:id="@+id/date_digit_4_ft0" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_t" ns0:tint="@color/widget_text" ns0:scaleType="fitEnd" />
+                        <ImageView ns0:id="@+id/date_digit_4_ft1" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_t" ns0:tint="@color/widget_text" ns0:scaleType="fitEnd" />
+                    </ViewFlipper>
+                </FrameLayout>
+                <FrameLayout ns0:layout_width="match_parent" ns0:layout_height="0dp" ns0:layout_weight="1">
+                    <ImageView ns0:id="@+id/date_digit_4_bot" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_b" ns0:tint="@color/widget_text" ns0:scaleType="fitStart" />
+                    <ViewFlipper ns0:id="@+id/date_digit_4_fb" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:flipInterval="0" ns0:animateFirstView="false" ns0:inAnimation="@anim/widget_fold_in_s2_p0">
+                        <ImageView ns0:id="@+id/date_digit_4_fb0" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_b" ns0:tint="@color/widget_text" ns0:scaleType="fitStart" ns0:background="@color/widget_date_panel" />
+                        <ImageView ns0:id="@+id/date_digit_4_fb1" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_b" ns0:tint="@color/widget_text" ns0:scaleType="fitStart" ns0:background="@color/widget_date_panel" />
+                    </ViewFlipper>
+                </FrameLayout>
+            </LinearLayout>
+            <ImageView ns0:layout_width="match_parent" ns0:layout_height="1dp" ns0:layout_gravity="center_vertical" ns0:background="@color/widget_date_panel" />
+        </FrameLayout>
+            <FrameLayout ns0:layout_width="14dp" ns0:layout_height="24dp" ns0:id="@+id/date_digit_5_frame">
+            <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:orientation="vertical">
+                <FrameLayout ns0:layout_width="match_parent" ns0:layout_height="0dp" ns0:layout_weight="1">
+                    <ImageView ns0:id="@+id/date_digit_5_top" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_t" ns0:tint="@color/widget_text" ns0:scaleType="fitEnd" />
+                    <ViewFlipper ns0:id="@+id/date_digit_5_ft" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:flipInterval="0" ns0:animateFirstView="false" ns0:outAnimation="@anim/widget_fold_out_s2_p1">
+                        <ImageView ns0:id="@+id/date_digit_5_ft0" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_t" ns0:tint="@color/widget_text" ns0:scaleType="fitEnd" />
+                        <ImageView ns0:id="@+id/date_digit_5_ft1" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_t" ns0:tint="@color/widget_text" ns0:scaleType="fitEnd" />
+                    </ViewFlipper>
+                </FrameLayout>
+                <FrameLayout ns0:layout_width="match_parent" ns0:layout_height="0dp" ns0:layout_weight="1">
+                    <ImageView ns0:id="@+id/date_digit_5_bot" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_b" ns0:tint="@color/widget_text" ns0:scaleType="fitStart" />
+                    <ViewFlipper ns0:id="@+id/date_digit_5_fb" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:flipInterval="0" ns0:animateFirstView="false" ns0:inAnimation="@anim/widget_fold_in_s2_p1">
+                        <ImageView ns0:id="@+id/date_digit_5_fb0" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_b" ns0:tint="@color/widget_text" ns0:scaleType="fitStart" ns0:background="@color/widget_date_panel" />
+                        <ImageView ns0:id="@+id/date_digit_5_fb1" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7d_0_b" ns0:tint="@color/widget_text" ns0:scaleType="fitStart" ns0:background="@color/widget_date_panel" />
+                    </ViewFlipper>
+                </FrameLayout>
+            </LinearLayout>
+            <ImageView ns0:layout_width="match_parent" ns0:layout_height="1dp" ns0:layout_gravity="center_vertical" ns0:background="@color/widget_date_panel" />
+        </FrameLayout>
+        <FrameLayout ns0:layout_width="1dp" ns0:layout_height="1dp" ns0:visibility="gone">
+            <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:orientation="vertical">
+                <FrameLayout ns0:layout_width="match_parent" ns0:layout_height="0dp" ns0:layout_weight="1">
+                    <ImageView ns0:id="@+id/time_digit_0_top" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7_0_t" ns0:tint="@color/widget_text" ns0:scaleType="fitEnd" />
+                    <ViewFlipper ns0:id="@+id/time_digit_0_ft" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:flipInterval="0" ns0:animateFirstView="false" ns0:outAnimation="@anim/widget_fold_out_s2_p0">
+                        <ImageView ns0:id="@+id/time_digit_0_ft0" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7_0_t" ns0:tint="@color/widget_text" ns0:scaleType="fitEnd" />
+                        <ImageView ns0:id="@+id/time_digit_0_ft1" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7_0_t" ns0:tint="@color/widget_text" ns0:scaleType="fitEnd" />
+                    </ViewFlipper>
+                </FrameLayout>
+                <FrameLayout ns0:layout_width="match_parent" ns0:layout_height="0dp" ns0:layout_weight="1">
+                    <ImageView ns0:id="@+id/time_digit_0_bot" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7_0_b" ns0:tint="@color/widget_text" ns0:scaleType="fitStart" />
+                    <ViewFlipper ns0:id="@+id/time_digit_0_fb" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:flipInterval="0" ns0:animateFirstView="false" ns0:inAnimation="@anim/widget_fold_in_s2_p0">
+                        <ImageView ns0:id="@+id/time_digit_0_fb0" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7_0_b" ns0:tint="@color/widget_text" ns0:scaleType="fitStart" ns0:background="@color/widget_time_panel" />
+                        <ImageView ns0:id="@+id/time_digit_0_fb1" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7_0_b" ns0:tint="@color/widget_text" ns0:scaleType="fitStart" ns0:background="@color/widget_time_panel" />
+                    </ViewFlipper>
+                </FrameLayout>
+            </LinearLayout>
+            <ImageView ns0:layout_width="match_parent" ns0:layout_height="1dp" ns0:layout_gravity="center_vertical" ns0:background="@color/widget_time_panel" />
+        </FrameLayout>
+            <FrameLayout ns0:layout_width="1dp" ns0:layout_height="1dp" ns0:visibility="gone">
+            <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:orientation="vertical">
+                <FrameLayout ns0:layout_width="match_parent" ns0:layout_height="0dp" ns0:layout_weight="1">
+                    <ImageView ns0:id="@+id/time_digit_1_top" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7_0_t" ns0:tint="@color/widget_text" ns0:scaleType="fitEnd" />
+                    <ViewFlipper ns0:id="@+id/time_digit_1_ft" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:flipInterval="0" ns0:animateFirstView="false" ns0:outAnimation="@anim/widget_fold_out_s2_p1">
+                        <ImageView ns0:id="@+id/time_digit_1_ft0" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7_0_t" ns0:tint="@color/widget_text" ns0:scaleType="fitEnd" />
+                        <ImageView ns0:id="@+id/time_digit_1_ft1" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7_0_t" ns0:tint="@color/widget_text" ns0:scaleType="fitEnd" />
+                    </ViewFlipper>
+                </FrameLayout>
+                <FrameLayout ns0:layout_width="match_parent" ns0:layout_height="0dp" ns0:layout_weight="1">
+                    <ImageView ns0:id="@+id/time_digit_1_bot" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7_0_b" ns0:tint="@color/widget_text" ns0:scaleType="fitStart" />
+                    <ViewFlipper ns0:id="@+id/time_digit_1_fb" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:flipInterval="0" ns0:animateFirstView="false" ns0:inAnimation="@anim/widget_fold_in_s2_p1">
+                        <ImageView ns0:id="@+id/time_digit_1_fb0" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7_0_b" ns0:tint="@color/widget_text" ns0:scaleType="fitStart" ns0:background="@color/widget_time_panel" />
+                        <ImageView ns0:id="@+id/time_digit_1_fb1" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7_0_b" ns0:tint="@color/widget_text" ns0:scaleType="fitStart" ns0:background="@color/widget_time_panel" />
+                    </ViewFlipper>
+                </FrameLayout>
+            </LinearLayout>
+            <ImageView ns0:layout_width="match_parent" ns0:layout_height="1dp" ns0:layout_gravity="center_vertical" ns0:background="@color/widget_time_panel" />
+        </FrameLayout>
+            <FrameLayout ns0:layout_width="1dp" ns0:layout_height="1dp" ns0:visibility="gone">
+            <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:orientation="vertical">
+                <FrameLayout ns0:layout_width="match_parent" ns0:layout_height="0dp" ns0:layout_weight="1">
+                    <ImageView ns0:id="@+id/time_digit_2_top" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7_0_t" ns0:tint="@color/widget_text" ns0:scaleType="fitEnd" />
+                    <ViewFlipper ns0:id="@+id/time_digit_2_ft" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:flipInterval="0" ns0:animateFirstView="false" ns0:outAnimation="@anim/widget_fold_out_s2_p0">
+                        <ImageView ns0:id="@+id/time_digit_2_ft0" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7_0_t" ns0:tint="@color/widget_text" ns0:scaleType="fitEnd" />
+                        <ImageView ns0:id="@+id/time_digit_2_ft1" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7_0_t" ns0:tint="@color/widget_text" ns0:scaleType="fitEnd" />
+                    </ViewFlipper>
+                </FrameLayout>
+                <FrameLayout ns0:layout_width="match_parent" ns0:layout_height="0dp" ns0:layout_weight="1">
+                    <ImageView ns0:id="@+id/time_digit_2_bot" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7_0_b" ns0:tint="@color/widget_text" ns0:scaleType="fitStart" />
+                    <ViewFlipper ns0:id="@+id/time_digit_2_fb" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:flipInterval="0" ns0:animateFirstView="false" ns0:inAnimation="@anim/widget_fold_in_s2_p0">
+                        <ImageView ns0:id="@+id/time_digit_2_fb0" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7_0_b" ns0:tint="@color/widget_text" ns0:scaleType="fitStart" ns0:background="@color/widget_time_panel" />
+                        <ImageView ns0:id="@+id/time_digit_2_fb1" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7_0_b" ns0:tint="@color/widget_text" ns0:scaleType="fitStart" ns0:background="@color/widget_time_panel" />
+                    </ViewFlipper>
+                </FrameLayout>
+            </LinearLayout>
+            <ImageView ns0:layout_width="match_parent" ns0:layout_height="1dp" ns0:layout_gravity="center_vertical" ns0:background="@color/widget_time_panel" />
+        </FrameLayout>
+            <FrameLayout ns0:layout_width="1dp" ns0:layout_height="1dp" ns0:visibility="gone">
+            <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:orientation="vertical">
+                <FrameLayout ns0:layout_width="match_parent" ns0:layout_height="0dp" ns0:layout_weight="1">
+                    <ImageView ns0:id="@+id/time_digit_3_top" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7_0_t" ns0:tint="@color/widget_text" ns0:scaleType="fitEnd" />
+                    <ViewFlipper ns0:id="@+id/time_digit_3_ft" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:flipInterval="0" ns0:animateFirstView="false" ns0:outAnimation="@anim/widget_fold_out_s2_p1">
+                        <ImageView ns0:id="@+id/time_digit_3_ft0" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7_0_t" ns0:tint="@color/widget_text" ns0:scaleType="fitEnd" />
+                        <ImageView ns0:id="@+id/time_digit_3_ft1" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7_0_t" ns0:tint="@color/widget_text" ns0:scaleType="fitEnd" />
+                    </ViewFlipper>
+                </FrameLayout>
+                <FrameLayout ns0:layout_width="match_parent" ns0:layout_height="0dp" ns0:layout_weight="1">
+                    <ImageView ns0:id="@+id/time_digit_3_bot" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7_0_b" ns0:tint="@color/widget_text" ns0:scaleType="fitStart" />
+                    <ViewFlipper ns0:id="@+id/time_digit_3_fb" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:flipInterval="0" ns0:animateFirstView="false" ns0:inAnimation="@anim/widget_fold_in_s2_p1">
+                        <ImageView ns0:id="@+id/time_digit_3_fb0" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7_0_b" ns0:tint="@color/widget_text" ns0:scaleType="fitStart" ns0:background="@color/widget_time_panel" />
+                        <ImageView ns0:id="@+id/time_digit_3_fb1" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7_0_b" ns0:tint="@color/widget_text" ns0:scaleType="fitStart" ns0:background="@color/widget_time_panel" />
+                    </ViewFlipper>
+                </FrameLayout>
+            </LinearLayout>
+            <ImageView ns0:layout_width="match_parent" ns0:layout_height="1dp" ns0:layout_gravity="center_vertical" ns0:background="@color/widget_time_panel" />
+        </FrameLayout>
+    <ImageView ns0:id="@+id/era_prefix" ns0:layout_width="1dp" ns0:layout_height="1dp" ns0:visibility="gone" ns0:src="@drawable/seg14_quote" /><TextView ns0:id="@+id/holiday_name" ns0:layout_width="1dp" ns0:layout_height="1dp" ns0:visibility="gone" /><LinearLayout ns0:id="@+id/day_flipper" ns0:layout_width="1dp" ns0:layout_height="1dp" ns0:orientation="horizontal" ns0:visibility="gone"><ImageView ns0:id="@+id/day_0" ns0:layout_width="1dp" ns0:layout_height="1dp" /><ImageView ns0:id="@+id/day_0_cell_node_tl" ns0:layout_width="1dp" ns0:layout_height="1dp" ns0:visibility="gone" /><ImageView ns0:id="@+id/day_0_cell_node_tr" ns0:layout_width="1dp" ns0:layout_height="1dp" ns0:visibility="gone" /><ImageView ns0:id="@+id/day_0_cell_node_bl" ns0:layout_width="1dp" ns0:layout_height="1dp" ns0:visibility="gone" /><ImageView ns0:id="@+id/day_0_cell_node_br" ns0:layout_width="1dp" ns0:layout_height="1dp" ns0:visibility="gone" /><ImageView ns0:id="@+id/day_0_cell_node_ml" ns0:layout_width="1dp" ns0:layout_height="1dp" ns0:visibility="gone" /><ImageView ns0:id="@+id/day_0_cell_node_mr" ns0:layout_width="1dp" ns0:layout_height="1dp" ns0:visibility="gone" /><ImageView ns0:id="@+id/day_0_cell_node_center" ns0:layout_width="1dp" ns0:layout_height="1dp" ns0:visibility="gone" /><ImageView ns0:id="@+id/day_1" ns0:layout_width="1dp" ns0:layout_height="1dp" /><ImageView ns0:id="@+id/day_1_cell_node_tl" ns0:layout_width="1dp" ns0:layout_height="1dp" ns0:visibility="gone" /><ImageView ns0:id="@+id/day_1_cell_node_tr" ns0:layout_width="1dp" ns0:layout_height="1dp" ns0:visibility="gone" /><ImageView ns0:id="@+id/day_1_cell_node_bl" ns0:layout_width="1dp" ns0:layout_height="1dp" ns0:visibility="gone" /><ImageView ns0:id="@+id/day_1_cell_node_br" ns0:layout_width="1dp" ns0:layout_height="1dp" ns0:visibility="gone" /><ImageView ns0:id="@+id/day_1_cell_node_ml" ns0:layout_width="1dp" ns0:layout_height="1dp" ns0:visibility="gone" /><ImageView ns0:id="@+id/day_1_cell_node_mr" ns0:layout_width="1dp" ns0:layout_height="1dp" ns0:visibility="gone" /><ImageView ns0:id="@+id/day_1_cell_node_center" ns0:layout_width="1dp" ns0:layout_height="1dp" ns0:visibility="gone" /><ImageView ns0:id="@+id/day_2" ns0:layout_width="1dp" ns0:layout_height="1dp" /><ImageView ns0:id="@+id/day_2_cell_node_tl" ns0:layout_width="1dp" ns0:layout_height="1dp" ns0:visibility="gone" /><ImageView ns0:id="@+id/day_2_cell_node_tr" ns0:layout_width="1dp" ns0:layout_height="1dp" ns0:visibility="gone" /><ImageView ns0:id="@+id/day_2_cell_node_bl" ns0:layout_width="1dp" ns0:layout_height="1dp" ns0:visibility="gone" /><ImageView ns0:id="@+id/day_2_cell_node_br" ns0:layout_width="1dp" ns0:layout_height="1dp" ns0:visibility="gone" /><ImageView ns0:id="@+id/day_2_cell_node_ml" ns0:layout_width="1dp" ns0:layout_height="1dp" ns0:visibility="gone" /><ImageView ns0:id="@+id/day_2_cell_node_mr" ns0:layout_width="1dp" ns0:layout_height="1dp" ns0:visibility="gone" /><ImageView ns0:id="@+id/day_2_cell_node_center" ns0:layout_width="1dp" ns0:layout_height="1dp" ns0:visibility="gone" /></LinearLayout></LinearLayout>

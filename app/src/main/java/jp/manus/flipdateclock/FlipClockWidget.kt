@@ -137,36 +137,24 @@ open class FlipClockWidget : AppWidgetProvider() {
                 else context.resources.getIdentifier("widget_clock_s$speed", "layout", context.packageName)
             ids.forEach { id ->
                 val provider = manager.getAppWidgetInfo(id)?.provider?.className.orEmpty()
-                val dateLabel = SimpleDateFormat("MM/dd EEE", Locale.US).format(now)
-                val timeLabel = SimpleDateFormat("HH:mm", Locale.US).format(now)
                 val squareLayout = provider.endsWith("SquareClockWidget")
                 val dateOnly = provider.endsWith("DateOnlyWidget")
-                if (squareLayout || dateOnly || provider.endsWith("WideClockWidget")) {
-                    val compactLayout = when { squareLayout -> R.layout.widget_square; dateOnly -> R.layout.widget_date; else -> R.layout.widget_wide }
-                    val compact = RemoteViews(context.packageName, compactLayout)
-                    val open = PendingIntent.getActivity(context, 0, Intent(context, SettingsActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                    compact.setOnClickPendingIntent(R.id.widget_root, open)
-                    val color = context.getColor(when { holiday != null || today.dayOfWeek == java.time.DayOfWeek.SUNDAY -> R.color.widget_sun; today.dayOfWeek == java.time.DayOfWeek.SATURDAY -> R.color.widget_sat; else -> R.color.widget_text })
-                    if (squareLayout) {
-                        val dateFirst = prefs.getBoolean("square_date_first", true)
-                        compact.setTextViewText(if (dateFirst) R.id.widget_top else R.id.widget_bottom, dateLabel)
-                        compact.setTextViewText(if (dateFirst) R.id.widget_bottom else R.id.widget_top, timeLabel)
-                        compact.setTextColor(if (dateFirst) R.id.widget_top else R.id.widget_bottom, color)
-                    } else {
-                        compact.setTextViewText(R.id.widget_date, if (dateOnly) SimpleDateFormat("MM/dd", Locale.US).format(now) else dateLabel)
-                        compact.setTextColor(R.id.widget_date, color)
-                        if (!dateOnly) compact.setTextViewText(R.id.widget_time, timeLabel)
-                    }
-                    manager.updateAppWidget(id, compact)
-                    return@forEach
+                val chosenLayout = when {
+                    squareLayout && prefs.getBoolean("square_date_first", true) -> R.layout.widget_square_date_first
+                    squareLayout -> R.layout.widget_square_time_first
+                    dateOnly -> R.layout.widget_date
+                    else -> layoutId
                 }
-                val views = RemoteViews(context.packageName, layoutId)
+                val views = RemoteViews(context.packageName, chosenLayout)
                 val state = context.getSharedPreferences("widget_state_$id", Context.MODE_PRIVATE)
-                views.setImageViewResource(R.id.era_prefix, glyph14Resource(eraPrefix.first()))
-                setSegmentNodes(views, eraPrefix.first(), eraNodeIds)
+                if (!dateOnly && !squareLayout) {
+                    views.setImageViewResource(R.id.era_prefix, glyph14Resource(eraPrefix.first()))
+                    setSegmentNodes(views, eraPrefix.first(), eraNodeIds)
+                }
                 dateDigits.forEachIndexed { index, char ->
                     val digit = char.digitToIntOrNull() ?: 0
                     setFlippingDigit(context, views, state, "date_$index", "date_digit_$index", digit)
+                    if ((dateOnly || squareLayout) && index < 2) views.setViewVisibility(idOf(context, "date_digit_${index}_frame"), android.view.View.GONE)
                 }
                 timeDigits.forEachIndexed { index, char ->
                     val digit = char.digitToIntOrNull() ?: 0
@@ -181,7 +169,7 @@ open class FlipClockWidget : AppWidgetProvider() {
                 views.setTextViewText(R.id.holiday_name, holiday.orEmpty())
                 views.setViewVisibility(R.id.holiday_name, if (holiday.isNullOrBlank()) android.view.View.GONE else android.view.View.VISIBLE)
                 val open = PendingIntent.getActivity(context, 0, Intent(context, SettingsActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                views.setOnClickPendingIntent(R.id.time_flipper, open)
+                views.setOnClickPendingIntent(if (dateOnly || squareLayout) R.id.widget_root else R.id.time_flipper, open)
                 manager.updateAppWidget(id, views)
             }
         }
