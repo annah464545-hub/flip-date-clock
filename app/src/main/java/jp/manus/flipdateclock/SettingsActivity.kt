@@ -50,6 +50,14 @@ class SettingsActivity : Activity() {
         root.addView(era)
         root.addView(TextView(this).apply { text = "祝日名は内閣府の公式CSVから取得します。"; textSize = 14f; setPadding(0, dp(8), 0, 0) })
 
+        // ---- 2×2の上下配置
+        root.addView(TextView(this).apply { text = "2×2ウィジェットの上下配置"; textSize = 16f; setPadding(0, dp(20), 0, dp(4)) })
+        val squareOrder = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
+        val dateFirst = RadioButton(this).apply { id = 1011; text = "上：日付・曜日 ／ 下：時刻" }
+        val timeFirst = RadioButton(this).apply { id = 1012; text = "上：時刻 ／ 下：日付・曜日" }
+        squareOrder.addView(dateFirst); squareOrder.addView(timeFirst)
+        squareOrder.check(if (prefs.getBoolean("square_date_first", true)) 1011 else 1012)
+        root.addView(squareOrder)
         // ---- めくる速さ
         root.addView(TextView(this).apply { text = "めくる速さ"; textSize = 16f; setPadding(0, dp(20), 0, dp(4)) })
         val speedLabel = TextView(this).apply { textSize = 14f }
@@ -70,9 +78,11 @@ class SettingsActivity : Activity() {
             prefs.edit()
                 .putBoolean("wareki", era.checkedRadioButtonId == 1002)
                 .putInt("flip_speed", speedBar.progress)
+                .putBoolean("square_date_first", squareOrder.checkedRadioButtonId == 1011)
                 .apply()
             val manager = AppWidgetManager.getInstance(this@SettingsActivity)
-            val ids = manager.getAppWidgetIds(ComponentName(this@SettingsActivity, FlipClockWidget::class.java))
+            val ids = listOf(FlipClockWidget::class.java, DateOnlyWidget::class.java, SquareClockWidget::class.java)
+                .flatMap { manager.getAppWidgetIds(ComponentName(this@SettingsActivity, it)).toList() }.toIntArray()
             FlipClockWidget.updateAll(this@SettingsActivity, manager, ids)
             toast("設定を保存しました")
         } }

@@ -19,7 +19,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.Executors
 
-class FlipClockWidget : AppWidgetProvider() {
+open class FlipClockWidget : AppWidgetProvider() {
     override fun onEnabled(context: Context) {
         scheduleMinuteRefresh(context)
         scheduleWatchdog(context)
@@ -47,7 +47,7 @@ class FlipClockWidget : AppWidgetProvider() {
             // ② 描画に失敗しても、予約済みなので連鎖は止まらない
             try {
                 val manager = AppWidgetManager.getInstance(context)
-                val ids = manager.getAppWidgetIds(ComponentName(context, FlipClockWidget::class.java))
+                val ids = allWidgetIds(context, manager)
                 val prefs = context.getSharedPreferences("clock", Context.MODE_PRIVATE)
                 if (ids.isNotEmpty()) {
                     prefs.edit().putInt("empty_count", 0).apply()
@@ -79,11 +79,14 @@ class FlipClockWidget : AppWidgetProvider() {
             scheduleWatchdog(context)
             try {
                 val manager = AppWidgetManager.getInstance(context)
-                val ids = manager.getAppWidgetIds(ComponentName(context, FlipClockWidget::class.java))
+                val ids = allWidgetIds(context, manager)
                 if (ids.isNotEmpty()) updateAll(context, manager, ids)
             } catch (_: Exception) { }
         }
 
+        private fun allWidgetIds(context: Context, manager: AppWidgetManager): IntArray =
+            listOf(FlipClockWidget::class.java, DateOnlyWidget::class.java, SquareClockWidget::class.java)
+                .flatMap { manager.getAppWidgetIds(ComponentName(context, it)).toList() }.toIntArray()
         fun updateAll(context: Context, manager: AppWidgetManager, ids: IntArray) {
             // 分の境目の直前(0.15秒以内)に呼ばれたら、次の分として扱う（アラームが少し早く来ても前の分を描かない）
             val nowMillis = System.currentTimeMillis()
@@ -133,6 +136,30 @@ class FlipClockWidget : AppWidgetProvider() {
             val layoutId = if (speed == 2) R.layout.widget_clock
                 else context.resources.getIdentifier("widget_clock_s$speed", "layout", context.packageName)
             ids.forEach { id ->
+                val provider = manager.getAppWidgetInfo(id)?.provider?.className.orEmpty()
+                val dateLabel = SimpleDateFormat("MM/dd EEE", Locale.US).format(now)
+                val timeLabel = SimpleDateFormat("HH:mm", Locale.US).format(now)
+                val squareLayout = provider.endsWith("SquareClockWidget")
+                val dateOnly = provider.endsWith("DateOnlyWidget")
+                if (squareLayout || dateOnly || provider.endsWith("WideClockWidget")) {
+                    val compactLayout = when { squareLayout -> R.layout.widget_square; dateOnly -> R.layout.widget_date; else -> R.layout.widget_wide }
+                    val compact = RemoteViews(context.packageName, compactLayout)
+                    val open = PendingIntent.getActivity(context, 0, Intent(context, SettingsActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                    compact.setOnClickPendingIntent(R.id.widget_root, open)
+                    val color = context.getColor(when { holiday != null || today.dayOfWeek == java.time.DayOfWeek.SUNDAY -> R.color.widget_sun; today.dayOfWeek == java.time.DayOfWeek.SATURDAY -> R.color.widget_sat; else -> R.color.widget_text })
+                    if (squareLayout) {
+                        val dateFirst = prefs.getBoolean("square_date_first", true)
+                        compact.setTextViewText(if (dateFirst) R.id.widget_top else R.id.widget_bottom, dateLabel)
+                        compact.setTextViewText(if (dateFirst) R.id.widget_bottom else R.id.widget_top, timeLabel)
+                        compact.setTextColor(if (dateFirst) R.id.widget_top else R.id.widget_bottom, color)
+                    } else {
+                        compact.setTextViewText(R.id.widget_date, if (dateOnly) SimpleDateFormat("MM/dd", Locale.US).format(now) else dateLabel)
+                        compact.setTextColor(R.id.widget_date, color)
+                        if (!dateOnly) compact.setTextViewText(R.id.widget_time, timeLabel)
+                    }
+                    manager.updateAppWidget(id, compact)
+                    return@forEach
+                }
                 val views = RemoteViews(context.packageName, layoutId)
                 val state = context.getSharedPreferences("widget_state_$id", Context.MODE_PRIVATE)
                 views.setImageViewResource(R.id.era_prefix, glyph14Resource(eraPrefix.first()))
