@@ -1,11 +1,2 @@
-<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:minWidth="340dp"
-    android:minHeight="1dp"
-    android:minResizeWidth="250dp"
-    android:minResizeHeight="1dp"
-    android:targetCellWidth="4"
-    android:targetCellHeight="1"
-    android:initialLayout="@layout/widget_clock"
-    android:resizeMode="horizontal|vertical"
-    android:widgetCategory="home_screen"
-    android:updatePeriodMillis="1800000" />
+<?xml version='1.0' encoding='utf-8'?>
+<appwidget-provider xmlns:ns0="http://schemas.android.com/apk/res/android" ns0:minWidth="340dp" ns0:minHeight="48dp" ns0:minResizeWidth="250dp" ns0:minResizeHeight="48dp" ns0:targetCellWidth="4" ns0:targetCellHeight="1" ns0:initialLayout="@layout/widget_clock" ns0:resizeMode="horizontal|vertical" ns0:widgetCategory="home_screen" ns0:updatePeriodMillis="1800000" />
