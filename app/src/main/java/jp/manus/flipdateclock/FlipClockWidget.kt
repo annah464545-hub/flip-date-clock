@@ -151,23 +151,26 @@ open class FlipClockWidget : AppWidgetProvider() {
                     views.setImageViewResource(R.id.era_prefix, glyph14Resource(eraPrefix.first()))
                     setSegmentNodes(views, eraPrefix.first(), eraNodeIds)
                 }
-                dateDigits.forEachIndexed { index, char ->
-                    val digit = char.digitToIntOrNull() ?: 0
-                    setFlippingDigit(context, views, state, "date_$index", "date_digit_$index", digit)
-                    if ((dateOnly || squareLayout) && index < 2) views.setViewVisibility(idOf(context, "date_digit_${index}_frame"), android.view.View.GONE)
+                if (!dateOnly) {
+                    dateDigits.forEachIndexed { index, char ->
+                        val digit = char.digitToIntOrNull() ?: 0
+                        setFlippingDigit(context, views, state, "date_$index", "date_digit_$index", digit)
+                    }
                 }
                 timeDigits.forEachIndexed { index, char ->
                     val digit = char.digitToIntOrNull() ?: 0
                     setFlippingDigit(context, views, state, "time_$index", "time_digit_$index", digit)
                 }
-                dayText.forEachIndexed { index, character ->
-                    views.setImageViewResource(dayTextIds[index], glyph14Resource(character))
-                    views.setInt(dayTextIds[index], "setColorFilter", dayColor)
-                    setSegmentNodes(views, character, dayNodeIds[index])
-                    dayNodeIds[index].forEach { views.setInt(it, "setColorFilter", dayColor) }
+                if (!dateOnly) {
+                    dayText.forEachIndexed { index, character ->
+                        views.setImageViewResource(dayTextIds[index], glyph14Resource(character))
+                        views.setInt(dayTextIds[index], "setColorFilter", dayColor)
+                        setSegmentNodes(views, character, dayNodeIds[index])
+                        dayNodeIds[index].forEach { views.setInt(it, "setColorFilter", dayColor) }
+                    }
                 }
                 views.setTextViewText(R.id.holiday_name, holiday.orEmpty())
-                views.setViewVisibility(R.id.holiday_name, if (holiday.isNullOrBlank()) android.view.View.GONE else android.view.View.VISIBLE)
+                views.setViewVisibility(R.id.holiday_name, if (dateOnly || holiday.isNullOrBlank()) android.view.View.GONE else android.view.View.VISIBLE)
                 val open = PendingIntent.getActivity(context, 0, Intent(context, SettingsActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
                 views.setOnClickPendingIntent(if (dateOnly || squareLayout) R.id.widget_root else R.id.time_flipper, open)
                 manager.updateAppWidget(id, views)
