@@ -147,7 +147,7 @@ open class FlipClockWidget : AppWidgetProvider() {
                 }
                 val views = RemoteViews(context.packageName, chosenLayout)
                 val state = context.getSharedPreferences("widget_state_$id", Context.MODE_PRIVATE)
-                if (!dateOnly && !squareLayout) {
+                if (!dateOnly) {
                     views.setImageViewResource(R.id.era_prefix, glyph14Resource(eraPrefix.first()))
                     setSegmentNodes(views, eraPrefix.first(), eraNodeIds)
                 }
@@ -169,8 +169,10 @@ open class FlipClockWidget : AppWidgetProvider() {
                         dayNodeIds[index].forEach { views.setInt(it, "setColorFilter", dayColor) }
                     }
                 }
-                views.setTextViewText(R.id.holiday_name, holiday.orEmpty())
-                views.setViewVisibility(R.id.holiday_name, if (dateOnly || holiday.isNullOrBlank()) android.view.View.GONE else android.view.View.VISIBLE)
+                if (!dateOnly) {
+                    views.setTextViewText(R.id.holiday_name, holiday.orEmpty())
+                    views.setViewVisibility(R.id.holiday_name, if (holiday.isNullOrBlank()) android.view.View.GONE else android.view.View.VISIBLE)
+                }
                 val open = PendingIntent.getActivity(context, 0, Intent(context, SettingsActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
                 views.setOnClickPendingIntent(if (dateOnly || squareLayout) R.id.widget_root else R.id.time_flipper, open)
                 manager.updateAppWidget(id, views)
