@@ -1,9 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 2×2ウィジェット。大きさは2×2に固定（リサイズ不可）。 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:minWidth="170dp"
-    android:minHeight="100dp"
+    android:minWidth="110dp"
+    android:minHeight="110dp"
     android:targetCellWidth="2"
     android:targetCellHeight="2"
-    android:initialLayout="@layout/widget_square_date_first"
+    android:initialLayout="@layout/widget_initial_square"
     android:resizeMode="none"
     android:widgetCategory="home_screen"
     android:updatePeriodMillis="1800000" />
