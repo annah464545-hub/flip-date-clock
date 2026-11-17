@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
+import android.view.Gravity
 import android.widget.*
 
 class SettingsActivity : Activity() {
@@ -28,6 +29,16 @@ class SettingsActivity : Activity() {
     }
 
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
+
+    /** 「バージョン 1.1.0（32）」の形式。取得できない場合は「バージョン 不明」。 */
+    @Suppress("DEPRECATION")
+    private fun versionText(): String = try {
+        val info = packageManager.getPackageInfo(packageName, 0)
+        val code = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+        "バージョン ${info.versionName}（$code）"
+    } catch (_: Exception) {
+        "バージョン 不明"
+    }
 
     private fun appDetails() = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
 
@@ -138,6 +149,15 @@ class SettingsActivity : Activity() {
         root.addView(TextView(this).apply {
             textSize = 12f
             text = "アプリを常に動かしておき、毎分の更新が止められないようにします。電池の消費はわずかに増えます。"
+        })
+
+        // ---- バージョン情報（画面の最下部）
+        root.addView(TextView(this).apply {
+            textSize = 12f
+            gravity = Gravity.CENTER
+            setTextColor(0xFF888888.toInt())
+            setPadding(0, dp(32), 0, 0)
+            text = versionText()
         })
 
         setContentView(ScrollView(this).apply { addView(root) })
