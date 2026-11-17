@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  4×1ウィジェットの「初期表示」用レイアウト（設置画面の候補表示や、最初の描画までの一瞬だけ使われる）。
+  本番の時計レイアウト(widget_clock*.xml)は中の画像が大きく、端末によってはそこから「必要な高さ」を
+  計算して2段扱いにしてしまうため、高さの小さい軽いレイアウトにしている。
+  設置後は onUpdate で本番レイアウトに置き換わる。
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/widget_time_panel">
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:text="パタパタ日付時計"
+        android:textColor="@color/widget_text"
+        android:textSize="14sp" />
+</FrameLayout>
