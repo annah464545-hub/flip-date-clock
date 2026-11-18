@@ -2,6 +2,7 @@ package jp.manus.flipdateclock
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
@@ -13,6 +14,7 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.view.Gravity
 import android.widget.*
+import java.time.LocalDate
 
 class SettingsActivity : Activity() {
     private val speedLabels = arrayOf(
@@ -41,6 +43,84 @@ class SettingsActivity : Activity() {
     }
 
     private fun appDetails() = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+
+    // ---- バックアップ（機種変更用）の書き出し・読み込み。保存場所は端末のファイル選択画面で選ぶので、ストレージ権限は不要。
+    private fun startExport() {
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("application/json")
+            .putExtra(Intent.EXTRA_TITLE, "patapata-backup-${LocalDate.now()}.json")
+        try { startActivityForResult(intent, REQ_EXPORT) } catch (_: Exception) { toast("ファイルの保存画面を開けませんでした") }
+    }
+
+    private fun startImport() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("*/*")
+        try { startActivityForResult(intent, REQ_IMPORT) } catch (_: Exception) { toast("ファイルの選択画面を開けませんでした") }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        val uri = data?.data
+        if (resultCode != RESULT_OK || uri == null) return
+        when (requestCode) {
+            REQ_EXPORT -> exportTo(uri)
+            REQ_IMPORT -> importFrom(uri)
+        }
+    }
+
+    private fun exportTo(uri: Uri) {
+        try {
+            val text = BackupManager.export(this)
+            val stream = contentResolver.openOutputStream(uri, "wt") ?: throw java.io.IOException("open failed")
+            stream.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+            toast("バックアップを書き出しました")
+        } catch (_: Exception) {
+            toast("書き出せませんでした")
+        }
+    }
+
+    private fun readLimited(uri: Uri): ByteArray? = contentResolver.openInputStream(uri)?.use { input ->
+        val out = java.io.ByteArrayOutputStream()
+        val buffer = ByteArray(8192)
+        var total = 0
+        while (true) {
+            val n = input.read(buffer)
+            if (n < 0) break
+            total += n
+            if (total > BackupManager.MAX_BYTES) return@use null
+            out.write(buffer, 0, n)
+        }
+        out.toByteArray()
+    }
+
+    private fun importFrom(uri: Uri) {
+        val parsed = try {
+            val bytes = readLimited(uri) ?: throw IllegalArgumentException("ファイルが大きすぎます。バックアップファイルではないようです。")
+            BackupManager.parse(String(bytes, Charsets.UTF_8))
+        } catch (e: IllegalArgumentException) {
+            AlertDialog.Builder(this).setTitle("読み込めませんでした").setMessage(e.message).setPositiveButton("閉じる", null).show()
+            return
+        } catch (_: Exception) {
+            toast("ファイルを読み込めませんでした")
+            return
+        }
+        val parts = ArrayList<String>()
+        parsed.todos?.let { parts.add("ToDo（${it.size}件）") }
+        if (parsed.settings != null) parts.add("表示の設定")
+        AlertDialog.Builder(this)
+            .setTitle("バックアップを読み込みます")
+            .setMessage("今の${parts.joinToString("と")}を、このバックアップの内容に置き換えます。元には戻せません。よろしいですか？")
+            .setPositiveButton("置き換える") { _, _ ->
+                BackupManager.apply(this, parsed)
+                toast("バックアップを読み込みました")
+                recreate()
+            }
+            .setNegativeButton("キャンセル", null)
+            .show()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -109,6 +189,21 @@ class SettingsActivity : Activity() {
         root.addView(Button(this).apply { text = "カレンダーを開く（許可・予定の追加）"; setOnClickListener {
             startActivity(Intent(this@SettingsActivity, DayActivity::class.java))
         } })
+        root.addView(Button(this).apply { text = "ToDoを開く"; setOnClickListener {
+            startActivity(Intent(this@SettingsActivity, TodoActivity::class.java))
+        } })
+
+        // ---- バックアップ（機種変更用）
+        root.addView(TextView(this).apply { text = "バックアップ（機種変更用）"; textSize = 18f; setPadding(0, dp(28), 0, dp(4)) })
+        root.addView(TextView(this).apply {
+            textSize = 14f
+            text = "ToDoと、表示の設定（年の表示・2×2の配置・めくる速さ・常駐モード）を、1つのファイルに書き出します。" +
+                "新しい端末にこのアプリを入れて「読み込む」と、元の状態に戻せます。\n" +
+                "予定はGoogleカレンダーに保管されているので、新しい端末に同じGoogleアカウントを登録して同期すれば戻ります。" +
+                "（予定はバックアップのファイルには入りません）"
+        })
+        root.addView(Button(this).apply { text = "バックアップを書き出す"; setOnClickListener { startExport() } })
+        root.addView(Button(this).apply { text = "バックアップを読み込む"; setOnClickListener { startImport() } })
 
         // ---- 時計が止まるときの対策
         root.addView(TextView(this).apply { text = "時計が止まる場合の設定"; textSize = 18f; setPadding(0, dp(28), 0, dp(4)) })
@@ -172,5 +267,10 @@ class SettingsActivity : Activity() {
         })
 
         setContentView(ScrollView(this).apply { addView(root) })
+    }
+
+    companion object {
+        private const val REQ_EXPORT = 21
+        private const val REQ_IMPORT = 22
     }
 }

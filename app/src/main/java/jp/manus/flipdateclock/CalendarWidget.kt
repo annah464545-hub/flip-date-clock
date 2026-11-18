@@ -112,6 +112,13 @@ class CalendarWidget : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
+        private fun openTodo(context: Context, code: Int): PendingIntent =
+            PendingIntent.getActivity(
+                context, code,
+                Intent(context, TodoActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
         private fun dim(color: Int): Int = (color and 0x00FFFFFF) or 0x66000000
 
         /** 背景色に対して読みやすい文字色（黒か白）を選ぶ。 */
@@ -136,6 +143,7 @@ class CalendarWidget : AppWidgetProvider() {
             val gridStart = first.minusDays((first.dayOfWeek.value % 7).toLong())
             val hasPermission = CalendarRepository.hasReadPermission(context)
             val events = CalendarRepository.eventsByDay(context, gridStart, gridStart.plusDays(CELLS.toLong()))
+            val todos = TodoRepository.openByDay(context, gridStart, gridStart.plusDays(CELLS.toLong()))
 
             val sunColor = context.getColor(R.color.widget_sun)
             val satColor = context.getColor(R.color.widget_sat)
@@ -146,6 +154,7 @@ class CalendarWidget : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.cal_prev, broadcast(context, ACTION_PREV, 9001))
             views.setOnClickPendingIntent(R.id.cal_next, broadcast(context, ACTION_NEXT, 9002))
             views.setOnClickPendingIntent(R.id.cal_today, broadcast(context, ACTION_TODAY, 9003))
+            views.setOnClickPendingIntent(R.id.cal_todo, openTodo(context, 9102))
             views.setOnClickPendingIntent(
                 R.id.cal_add, openDay(context, if (offset == 0) today else first, 9100)
             )
@@ -177,10 +186,11 @@ class CalendarWidget : AppWidgetProvider() {
                 views.setTextColor(day, if (inMonth) baseColor else dim(baseColor))
                 views.setOnClickPendingIntent(cell, openDay(context, date, 100 + n))
 
-                // マスの中身：祝日名 → 予定 の順に並べ、3行に収まらなければ最後を「+N」にする
+                // マスの中身：祝日名 → 予定 → ToDo の順に並べ、3行に収まらなければ最後を「+N」にする
                 val chips = ArrayList<Chip>()
                 if (holiday != null) chips.add(Chip(holiday, 0xFFFDE7E9.toInt(), sunColor))
                 events[date]?.forEach { chips.add(Chip(it.title, it.color, readableOn(it.color))) }
+                todos[date]?.forEach { chips.add(Chip("☐ ${it.title}", 0xFFEFEFEF.toInt(), 0xFF333333.toInt())) }
                 val shown = if (chips.size <= SLOTS) chips
                 else chips.take(SLOTS - 1) + Chip("+${chips.size - (SLOTS - 1)}", 0xFFE0E0E0.toInt(), 0xFF333333.toInt())
                 for (k in 0 until SLOTS) {

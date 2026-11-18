@@ -33,6 +33,7 @@ class DayActivity : Activity() {
     private var selectedCalendar = 0
     private var titleEdit: EditText? = null
     private var permissionDenied = false
+    private val todoDraft = TodoDraft()
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
@@ -42,6 +43,7 @@ class DayActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         date = LocalDate.ofEpochDay(intent.getLongExtra(EXTRA_EPOCH_DAY, LocalDate.now().toEpochDay()))
+        todoDraft.due = date
         container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(20), dp(16), dp(32))
@@ -87,12 +89,26 @@ class DayActivity : Activity() {
             })
         }
 
-        if (!hasPermission()) {
-            renderPermission()
-            return
+        // 予定（カレンダーの権限が必要）→ ToDo（権限不要）→ 予定の追加フォーム
+        if (hasPermission()) renderEvents() else renderPermission()
+        renderTodos()
+        if (hasPermission()) renderForm()
+    }
+
+    private fun renderTodos() {
+        container.addView(TextView(this).apply { text = "ToDo（この日が期限）"; textSize = 16f; setPadding(0, dp(24), 0, dp(4)) })
+        val todos = TodoRepository.dueOn(this, date)
+        if (todos.isEmpty()) {
+            container.addView(TextView(this).apply {
+                text = "この日が期限のToDoはありません"; textSize = 14f; setTextColor(0xFF888888.toInt())
+            })
         }
-        renderEvents()
-        renderForm()
+        todos.forEach { container.addView(TodoUi.row(this, it, false) { render() }) }
+        container.addView(TodoUi.addForm(this, todoDraft) { render() })
+        container.addView(Button(this).apply {
+            text = "ToDo一覧を開く"
+            setOnClickListener { startActivity(Intent(this@DayActivity, TodoActivity::class.java)) }
+        })
     }
 
     private fun renderPermission() {

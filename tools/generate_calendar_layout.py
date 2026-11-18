@@ -27,19 +27,22 @@ HEAD = '''<?xml version="1.0" encoding="utf-8"?>
         android:layout_height="40dp"
         android:orientation="horizontal"
         android:gravity="center_vertical">
-        <TextView android:id="@+id/cal_prev" android:layout_width="44dp" android:layout_height="match_parent"
+        <TextView android:id="@+id/cal_prev" android:layout_width="36dp" android:layout_height="match_parent"
             android:gravity="center" android:text="‹" android:textSize="24sp" android:textColor="@color/widget_text"
             android:background="?android:attr/selectableItemBackground" />
         <TextView android:id="@+id/cal_title" android:layout_width="0dp" android:layout_height="match_parent"
-            android:layout_weight="1" android:gravity="center" android:textStyle="bold" android:textSize="18sp"
+            android:layout_weight="1" android:gravity="center" android:textStyle="bold" android:textSize="16sp"
             android:textColor="@color/widget_text" android:text="" />
-        <TextView android:id="@+id/cal_today" android:layout_width="52dp" android:layout_height="match_parent"
+        <TextView android:id="@+id/cal_today" android:layout_width="44dp" android:layout_height="match_parent"
             android:gravity="center" android:text="今日" android:textSize="13sp" android:textColor="@color/widget_text"
             android:background="?android:attr/selectableItemBackground" />
-        <TextView android:id="@+id/cal_next" android:layout_width="44dp" android:layout_height="match_parent"
+        <TextView android:id="@+id/cal_next" android:layout_width="36dp" android:layout_height="match_parent"
             android:gravity="center" android:text="›" android:textSize="24sp" android:textColor="@color/widget_text"
             android:background="?android:attr/selectableItemBackground" />
-        <TextView android:id="@+id/cal_add" android:layout_width="44dp" android:layout_height="match_parent"
+        <TextView android:id="@+id/cal_todo" android:layout_width="48dp" android:layout_height="match_parent"
+            android:gravity="center" android:text="ToDo" android:textSize="12sp" android:textColor="@color/widget_text"
+            android:background="?android:attr/selectableItemBackground" />
+        <TextView android:id="@+id/cal_add" android:layout_width="36dp" android:layout_height="match_parent"
             android:gravity="center" android:text="＋" android:textSize="24sp" android:textColor="@color/widget_accent"
             android:background="?android:attr/selectableItemBackground" />
     </LinearLayout>
