@@ -148,6 +148,9 @@ class CalendarWidget : AppWidgetProvider() {
             val sunColor = context.getColor(R.color.widget_sun)
             val satColor = context.getColor(R.color.widget_sat)
             val textColor = context.getColor(R.color.widget_text)
+            val holidayChipBg = context.getColor(R.color.widget_holiday_chip)
+            val neutralBg = context.getColor(R.color.widget_neutral_chip)
+            val neutralFg = context.getColor(R.color.widget_neutral_chip_text)
             val ids = idsOf(context)
 
             views.setTextViewText(R.id.cal_title, "${month.year}年${month.monthValue}月")
@@ -188,11 +191,14 @@ class CalendarWidget : AppWidgetProvider() {
 
                 // マスの中身：祝日名 → 予定 → ToDo の順に並べ、3行に収まらなければ最後を「+N」にする
                 val chips = ArrayList<Chip>()
-                if (holiday != null) chips.add(Chip(holiday, 0xFFFDE7E9.toInt(), sunColor))
-                events[date]?.forEach { chips.add(Chip(it.title, it.color, readableOn(it.color))) }
-                todos[date]?.forEach { chips.add(Chip("☐ ${it.title}", 0xFFEFEFEF.toInt(), 0xFF333333.toInt())) }
+                val dayEvents = events[date].orEmpty()
+                // Googleカレンダーの「日本の祝日」カレンダーを同期している場合は同じ名前の予定が入るので、重複して出さない
+                val holidayInEvents = holiday != null && dayEvents.any { it.title.contains(holiday) || holiday.contains(it.title) }
+                if (holiday != null && !holidayInEvents) chips.add(Chip(holiday, holidayChipBg, sunColor))
+                dayEvents.forEach { chips.add(Chip(it.title, it.color, readableOn(it.color))) }
+                todos[date]?.forEach { chips.add(Chip("☐ ${it.title}", neutralBg, neutralFg)) }
                 val shown = if (chips.size <= SLOTS) chips
-                else chips.take(SLOTS - 1) + Chip("+${chips.size - (SLOTS - 1)}", 0xFFE0E0E0.toInt(), 0xFF333333.toInt())
+                else chips.take(SLOTS - 1) + Chip("+${chips.size - (SLOTS - 1)}", neutralBg, neutralFg)
                 for (k in 0 until SLOTS) {
                     val ev = ids[n][2 + k]
                     val chip = shown.getOrNull(k)

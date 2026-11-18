@@ -7,4 +7,13 @@
     <color name="widget_accent">#FFFF2638</color>
     <color name="widget_sat">#FF4DA3FF</color>
     <color name="widget_sun">#FFFF4D5A</color>
+    <color name="widget_cell">#FF121212</color>
+    <color name="widget_cell_other">#FF0A0A0A</color>
+    <color name="widget_cell_stroke">#FF2E2E2E</color>
+    <color name="widget_cell_today">#FF3A1A1F</color>
+    <color name="widget_today_stroke">#FFFF4D5A</color>
+    <color name="widget_holiday_chip">#FF4A1F26</color>
+    <color name="widget_neutral_chip">#FF3A3A3A</color>
+    <color name="widget_neutral_chip_text">#FFDDDDDD</color>
+    <color name="widget_notice_bg">#FF4A3D14</color>
 </resources>

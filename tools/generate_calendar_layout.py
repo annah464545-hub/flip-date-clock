@@ -49,7 +49,7 @@ HEAD = '''<?xml version="1.0" encoding="utf-8"?>
 
     <TextView android:id="@+id/cal_notice" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:visibility="gone" android:padding="6dp" android:textSize="12sp" android:textColor="@color/widget_text"
-        android:background="#FFFFF4D6" android:text="カレンダーの権限が必要です。ここをタップして許可してください。" />
+        android:background="@color/widget_notice_bg" android:text="カレンダーの権限が必要です。ここをタップして許可してください。" />
 
     <LinearLayout
         android:layout_width="match_parent"
