@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 月間カレンダー（4×6）。縦横にリサイズ可能。 -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="340dp"
+    android:minHeight="390dp"
+    android:minResizeWidth="250dp"
+    android:minResizeHeight="250dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="6"
+    android:initialLayout="@layout/widget_initial_calendar"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen"
+    android:updatePeriodMillis="1800000" />

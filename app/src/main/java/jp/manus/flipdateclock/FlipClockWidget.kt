@@ -344,7 +344,7 @@ open class FlipClockWidget : AppWidgetProvider() {
     }
 }
 
-private object HolidayRepository {
+internal object HolidayRepository {
     private const val URL_CSV = "https://www8.cao.go.jp/chosei/shukujitsu/syukujitsu.csv"
     private const val PREF = "holidays"
     fun nameFor(context: Context, key: String): String? = context.getSharedPreferences(PREF, 0).getString(key, null)
@@ -377,7 +377,7 @@ private object HolidayRepository {
 }
 
 /** 内閣府CSVが未取得（オフライン等）でも祝日を判定できるようにするための計算式。1980〜2099年向け。 */
-private object JapaneseHolidays {
+internal object JapaneseHolidays {
     private fun nthMonday(y: Int, m: Int, n: Int): Int =
         LocalDate.of(y, m, 1).with(java.time.temporal.TemporalAdjusters.dayOfWeekInMonth(n, java.time.DayOfWeek.MONDAY)).dayOfMonth
     private fun shunbun(y: Int) = (20.8431 + 0.242194 * (y - 1980) - ((y - 1980) / 4)).toInt()

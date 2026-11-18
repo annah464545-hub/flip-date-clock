@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  カレンダーウィジェットの「初期表示」用レイアウト（設置画面の候補表示や、最初の描画までの一瞬だけ使われる）。
+  本番レイアウト(widget_calendar.xml)は大きいので、端末によっては大きさの判定を狂わせる。
+  4×1・2×2のウィジェットと同じ理由で、軽いレイアウトにしている。
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/widget_time_panel">
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:text="カレンダー"
+        android:textColor="@color/widget_text"
+        android:textSize="14sp" />
+</FrameLayout>

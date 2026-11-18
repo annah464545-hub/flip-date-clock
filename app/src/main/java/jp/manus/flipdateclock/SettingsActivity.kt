@@ -99,6 +99,17 @@ class SettingsActivity : Activity() {
         } }
         root.addView(update)
 
+        // ---- カレンダー
+        root.addView(TextView(this).apply { text = "カレンダー"; textSize = 18f; setPadding(0, dp(28), 0, dp(4)) })
+        root.addView(TextView(this).apply {
+            textSize = 14f
+            text = "端末のGoogleアカウントと同期しているカレンダーの予定を、「カレンダー（4×6）」ウィジェットに表示します。" +
+                "初めて使うときは、下のボタンからカレンダーへのアクセスを許可してください。"
+        })
+        root.addView(Button(this).apply { text = "カレンダーを開く（許可・予定の追加）"; setOnClickListener {
+            startActivity(Intent(this@SettingsActivity, DayActivity::class.java))
+        } })
+
         // ---- 時計が止まるときの対策
         root.addView(TextView(this).apply { text = "時計が止まる場合の設定"; textSize = 18f; setPadding(0, dp(28), 0, dp(4)) })
         root.addView(TextView(this).apply {
