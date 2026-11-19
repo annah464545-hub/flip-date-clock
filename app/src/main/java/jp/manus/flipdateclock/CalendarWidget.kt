@@ -6,11 +6,22 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
+import android.os.Build
 import android.view.View
 import android.widget.RemoteViews
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
+
+/**
+ * ライト用・ダーク用の色の組。ウィジェットの色は「更新した時点のモード」で決めると、あとで端末のモードを
+ * 切り替えたときに、背景（表示する側が今のモードで決める）と食い違って文字が見えなくなる。
+ * そのため両方を渡し、表示する側に今のモードで選ばせる。
+ */
+private class Tone(val light: Int, val night: Int)
+
+private class Chip(val text: String, val bg: Tone, val fg: Tone)
 
 /**
  * 月間カレンダーのウィジェット（4×6）。6週×7日のマスに、祝日と予定（最大3行）を表示する。
@@ -38,8 +49,6 @@ class CalendarWidget : AppWidgetProvider() {
             else -> super.onReceive(context, intent)
         }
     }
-
-    private class Chip(val text: String, val bg: Int, val fg: Int)
 
     companion object {
         private const val ACTION_PREV = "jp.manus.flipdateclock.CALENDAR_PREV"
@@ -114,6 +123,29 @@ class CalendarWidget : AppWidgetProvider() {
             )
         }
 
+        private fun isNight(context: Context): Boolean =
+            (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+
+        /** [night] のモードに固定した Context。色リソースを、ライト用・ダーク用それぞれで読むために使う。 */
+        private fun modeContext(context: Context, night: Boolean): Context {
+            val config = Configuration(context.resources.configuration)
+            val mode = if (night) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+            config.uiMode = (config.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or mode
+            return context.createConfigurationContext(config)
+        }
+
+        // Android 14 以上は、ライト用・ダーク用の両方を渡して、表示する側に選ばせられる。
+        // それより古い端末では選ばせる仕組みがないので、今のモードの色を入れる（アプリを開く・次の更新で入れ替わる）。
+        private fun RemoteViews.putTextColor(id: Int, tone: Tone, nightNow: Boolean) {
+            if (Build.VERSION.SDK_INT >= 34) setColorInt(id, "setTextColor", tone.light, tone.night)
+            else setTextColor(id, if (nightNow) tone.night else tone.light)
+        }
+
+        private fun RemoteViews.putBackgroundColor(id: Int, tone: Tone, nightNow: Boolean) {
+            if (Build.VERSION.SDK_INT >= 34) setColorInt(id, "setBackgroundColor", tone.light, tone.night)
+            else setInt(id, "setBackgroundColor", if (nightNow) tone.night else tone.light)
+        }
+
         private fun dim(color: Int): Int = (color and 0x00FFFFFF) or 0x66000000
 
         /** 背景色に対して読みやすい文字色（黒か白）を選ぶ。 */
@@ -140,12 +172,16 @@ class CalendarWidget : AppWidgetProvider() {
             val events = CalendarRepository.eventsByDay(context, gridStart, gridStart.plusDays(CELLS.toLong()))
             val todoMarks = TodoRepository.markersByDay(context, gridStart, gridStart.plusDays(CELLS.toLong()))
 
-            val sunColor = context.getColor(R.color.widget_sun)
-            val satColor = context.getColor(R.color.widget_sat)
-            val textColor = context.getColor(R.color.widget_text)
-            val holidayChipBg = context.getColor(R.color.widget_holiday_chip)
-            val neutralBg = context.getColor(R.color.widget_neutral_chip)
-            val neutralFg = context.getColor(R.color.widget_neutral_chip_text)
+            val nightNow = isNight(context)
+            val lightContext = modeContext(context, false)
+            val nightContext = modeContext(context, true)
+            fun tone(colorRes: Int) = Tone(lightContext.getColor(colorRes), nightContext.getColor(colorRes))
+            val sunTone = tone(R.color.widget_sun)
+            val satTone = tone(R.color.widget_sat)
+            val textTone = tone(R.color.widget_text)
+            val holidayBgTone = tone(R.color.widget_holiday_chip)
+            val neutralBgTone = tone(R.color.widget_neutral_chip)
+            val neutralFgTone = tone(R.color.widget_neutral_chip_text)
             val ids = idsOf(context)
 
             views.setTextViewText(R.id.cal_title, "${month.year}年${month.monthValue}月")
@@ -166,10 +202,10 @@ class CalendarWidget : AppWidgetProvider() {
                 val date = gridStart.plusDays(n.toLong())
                 val inMonth = date.month == month.month
                 val holiday = holidayName(context, date)
-                val baseColor = when {
-                    holiday != null || date.dayOfWeek == DayOfWeek.SUNDAY -> sunColor
-                    date.dayOfWeek == DayOfWeek.SATURDAY -> satColor
-                    else -> textColor
+                val baseTone = when {
+                    holiday != null || date.dayOfWeek == DayOfWeek.SUNDAY -> sunTone
+                    date.dayOfWeek == DayOfWeek.SATURDAY -> satTone
+                    else -> textTone
                 }
                 val cell = ids[n][0]
                 val day = ids[n][1]
@@ -182,7 +218,7 @@ class CalendarWidget : AppWidgetProvider() {
                     }
                 )
                 views.setTextViewText(day, date.dayOfMonth.toString())
-                views.setTextColor(day, if (inMonth) baseColor else dim(baseColor))
+                views.putTextColor(day, if (inMonth) baseTone else Tone(dim(baseTone.light), dim(baseTone.night)), nightNow)
                 views.setOnClickPendingIntent(cell, openApp(context, MainActivity.TAB_TODAY, date, 100 + n))
 
                 // マスの中身：祝日名 → 予定 → ToDo の順に並べ、3行に収まらなければ最後を「+N」にする
@@ -190,11 +226,14 @@ class CalendarWidget : AppWidgetProvider() {
                 val dayEvents = events[date].orEmpty()
                 // Googleカレンダーの「日本の祝日」カレンダーを同期している場合は同じ名前の予定が入るので、重複して出さない
                 val holidayInEvents = holiday != null && dayEvents.any { it.title.contains(holiday) || holiday.contains(it.title) }
-                if (holiday != null && !holidayInEvents) chips.add(Chip(holiday, holidayChipBg, sunColor))
-                dayEvents.forEach { chips.add(Chip(it.title, it.color, readableOn(it.color))) }
-                todoMarks[date]?.forEach { chips.add(Chip(it, neutralBg, neutralFg)) }
+                if (holiday != null && !holidayInEvents) chips.add(Chip(holiday, holidayBgTone, sunTone))
+                dayEvents.forEach {
+                    val fg = readableOn(it.color) // 予定の色は、ライト・ダークで共通
+                    chips.add(Chip(it.title, Tone(it.color, it.color), Tone(fg, fg)))
+                }
+                todoMarks[date]?.forEach { chips.add(Chip(it, neutralBgTone, neutralFgTone)) }
                 val shown = if (chips.size <= SLOTS) chips
-                else chips.take(SLOTS - 1) + Chip("+${chips.size - (SLOTS - 1)}", neutralBg, neutralFg)
+                else chips.take(SLOTS - 1) + Chip("+${chips.size - (SLOTS - 1)}", neutralBgTone, neutralFgTone)
                 for (k in 0 until SLOTS) {
                     val ev = ids[n][2 + k]
                     val chip = shown.getOrNull(k)
@@ -203,8 +242,8 @@ class CalendarWidget : AppWidgetProvider() {
                     } else {
                         views.setViewVisibility(ev, View.VISIBLE)
                         views.setTextViewText(ev, chip.text)
-                        views.setTextColor(ev, chip.fg)
-                        views.setInt(ev, "setBackgroundColor", chip.bg)
+                        views.putTextColor(ev, chip.fg, nightNow)
+                        views.putBackgroundColor(ev, chip.bg, nightNow)
                     }
                 }
             }

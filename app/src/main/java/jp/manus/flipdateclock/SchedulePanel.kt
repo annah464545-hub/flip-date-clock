@@ -18,6 +18,7 @@ class SchedulePanel(host: MainActivity) : Panel(host) {
     private var startMinutes = 9 * 60
     private var endMinutes = 10 * 60
     private var selectedCalendar = 0
+    private var draftColor: EventColor? = null // null は「標準」（カレンダー本来の色）
     private var titleEdit: EditText? = null
 
     private fun timeText(minutes: Int) = "%02d:%02d".format(minutes / 60, minutes % 60)
@@ -111,10 +112,24 @@ class SchedulePanel(host: MainActivity) : Panel(host) {
         }
         spinner.setSelection(selectedCalendar)
         spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) { selectedCalendar = position }
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                // 追加先を変えたら、色の候補（アカウントごとに違う）も変わるので、色は標準に戻して作り直す
+                if (position != selectedCalendar) {
+                    selectedCalendar = position
+                    draftColor = null
+                    render()
+                }
+            }
             override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
         container.addView(spinner)
+
+        // 予定の色（Googleカレンダーと同じ色から選ぶ。選ばなければ、カレンダー本来の色）
+        val target = calendars[selectedCalendar]
+        container.addView(label("色", 12f, 12))
+        container.addView(CalendarUi.colorPicker(
+            host, CalendarRepository.eventColorsFor(host, target.account, target.accountType), draftColor?.color, "標準"
+        ) { draftColor = it; render() })
 
         container.addView(Button(host).apply {
             text = "予定を追加"
@@ -123,14 +138,17 @@ class SchedulePanel(host: MainActivity) : Panel(host) {
                 if (name.isEmpty()) { toast("タイトルを入力してください"); return@setOnClickListener }
                 if (!allDay && endMinutes <= startMinutes) { toast("終了時刻は開始より後にしてください"); return@setOnClickListener }
                 val calendar = calendars.getOrNull(selectedCalendar) ?: return@setOnClickListener
-                val ok = CalendarRepository.insertEvent(host, calendar.id, name, date, allDay, startMinutes, endMinutes)
-                if (ok) {
-                    toast("予定を追加しました")
+                val result = CalendarRepository.insertEvent(
+                    host, calendar.id, name, date, allDay, startMinutes, endMinutes, draftColor
+                )
+                if (result == InsertResult.FAILED) {
+                    toast("追加できませんでした")
+                } else {
+                    toast(if (result == InsertResult.OK) "予定を追加しました" else "予定を追加しました（色は設定できませんでした）")
                     draftTitle = ""
+                    draftColor = null
                     render()
                     CalendarWidget.refreshAll(host)
-                } else {
-                    toast("追加できませんでした")
                 }
             }
         })
@@ -138,6 +156,6 @@ class SchedulePanel(host: MainActivity) : Panel(host) {
 
         // この日の予定（追加できたか、その日にほかに何があるかを確認できるように）
         container.addView(label("この日の予定（${CalendarUi.dateLabel(date)}）", 16f, 24))
-        CalendarUi.addEventRows(host, container, CalendarRepository.eventsOn(host, date), date)
+        CalendarUi.addEventRows(host, container, CalendarRepository.eventsOn(host, date), date) { render() }
     }
 }

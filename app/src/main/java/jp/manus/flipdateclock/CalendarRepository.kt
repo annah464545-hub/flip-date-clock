@@ -22,11 +22,21 @@ data class CalEvent(
     val calendarName: String
 )
 
+/** 予定に付けられる色の1つ。key があるときはカレンダー側が用意した色（Googleカレンダーに同期される）。 */
+data class EventColor(val key: String?, val color: Int)
+
+/** 予定が入っているカレンダーの情報（色の候補を調べたり、書き込めるかを確かめたりするため）。 */
+data class EventInfo(val calendarId: Long, val accountName: String, val accountType: String, val writable: Boolean)
+
+/** 予定の追加結果。色だけ付けられなかった場合は OK_WITHOUT_COLOR。 */
+enum class InsertResult { FAILED, OK, OK_WITHOUT_COLOR }
+
 /** 予定を書き込めるカレンダー（Googleアカウントのカレンダーなど）。 */
 data class WritableCalendar(
     val id: Long,
     val name: String,
     val account: String,
+    val accountType: String,
     val isGoogle: Boolean,
     val isPrimary: Boolean
 ) {
@@ -141,6 +151,7 @@ object CalendarRepository {
                             id = c.getLong(0),
                             name = name,
                             account = account,
+                            accountType = c.getString(3).orEmpty(),
                             isGoogle = c.getString(3) == "com.google",
                             // Googleのメインカレンダーは、表示名がアカウント名（メールアドレス）と同じ
                             isPrimary = name == account
@@ -154,16 +165,106 @@ object CalendarRepository {
         return list.sortedWith(compareBy<WritableCalendar> { !it.isGoogle }.thenBy { !it.isPrimary }.thenBy { it.name })
     }
 
+    /** 色を、書き込む値(ContentValues)に入れる。key があればそれを使い、なければ色そのものを入れる。 */
+    private fun putColor(values: ContentValues, choice: EventColor) {
+        if (choice.key != null) {
+            values.put(CalendarContract.Events.EVENT_COLOR_KEY, choice.key)
+        } else {
+            values.putNull(CalendarContract.Events.EVENT_COLOR_KEY)
+            values.put(CalendarContract.Events.EVENT_COLOR, choice.color)
+        }
+    }
+
+    /** Googleカレンダーの色が使えない（ローカルのカレンダーなど）ときの、アプリ側で用意した色。 */
+    private val FALLBACK_COLORS = listOf(
+        0xFFD50000, 0xFFE67C73, 0xFFF4511E, 0xFFF6BF26, 0xFF33B679, 0xFF0B8043,
+        0xFF039BE5, 0xFF3F51B5, 0xFF7986CB, 0xFF8E24AA, 0xFF616161, 0xFFA79B8E
+    ).map { EventColor(null, it.toInt()) }
+
     /**
-     * 予定を1件追加する。成功したら true。
+     * そのアカウントのカレンダーで選べる、予定の色の一覧。
+     * Googleアカウントなら、Googleカレンダーと同じ色（11色）。色の情報がなければ、アプリ側の色を返す。
+     */
+    fun eventColorsFor(context: Context, accountName: String, accountType: String): List<EventColor> {
+        if (!hasReadPermission(context)) return FALLBACK_COLORS
+        val list = ArrayList<EventColor>()
+        try {
+            context.contentResolver.query(
+                CalendarContract.Colors.CONTENT_URI,
+                arrayOf(CalendarContract.Colors.COLOR_KEY, CalendarContract.Colors.COLOR),
+                "${CalendarContract.Colors.ACCOUNT_NAME} = ? AND ${CalendarContract.Colors.ACCOUNT_TYPE} = ? AND " +
+                    "${CalendarContract.Colors.COLOR_TYPE} = ${CalendarContract.Colors.TYPE_EVENT}",
+                arrayOf(accountName, accountType), null
+            )?.use { c ->
+                while (c.moveToNext()) {
+                    val key = c.getString(0) ?: continue
+                    list.add(EventColor(key, c.getInt(1) or 0xFF000000.toInt()))
+                }
+            }
+        } catch (_: Exception) {
+            return FALLBACK_COLORS
+        }
+        return if (list.isEmpty()) FALLBACK_COLORS else list.sortedBy { it.key?.toIntOrNull() ?: Int.MAX_VALUE }
+    }
+
+    /** 予定が入っているカレンダーの情報。調べられなかったときは null。 */
+    fun eventInfo(context: Context, eventId: Long): EventInfo? {
+        if (!hasReadPermission(context)) return null
+        try {
+            var calendarId = -1L
+            context.contentResolver.query(
+                ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId),
+                arrayOf(CalendarContract.Events.CALENDAR_ID), null, null, null
+            )?.use { if (it.moveToFirst()) calendarId = it.getLong(0) }
+            if (calendarId < 0) return null
+            context.contentResolver.query(
+                ContentUris.withAppendedId(CalendarContract.Calendars.CONTENT_URI, calendarId),
+                arrayOf(
+                    CalendarContract.Calendars.ACCOUNT_NAME,
+                    CalendarContract.Calendars.ACCOUNT_TYPE,
+                    CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL
+                ), null, null, null
+            )?.use { c ->
+                if (c.moveToFirst()) {
+                    val writable = c.getInt(2) >= CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR && hasWritePermission(context)
+                    return EventInfo(calendarId, c.getString(0).orEmpty(), c.getString(1).orEmpty(), writable)
+                }
+            }
+        } catch (_: Exception) {
+            return null
+        }
+        return null
+    }
+
+    /** 既にある予定の色を変える。[choice] が null なら、カレンダーの標準の色に戻す。 */
+    fun setEventColor(context: Context, eventId: Long, choice: EventColor?): Boolean {
+        if (!hasWritePermission(context)) return false
+        val values = ContentValues()
+        if (choice == null) {
+            values.putNull(CalendarContract.Events.EVENT_COLOR_KEY)
+            values.putNull(CalendarContract.Events.EVENT_COLOR)
+        } else {
+            putColor(values, choice)
+        }
+        return try {
+            context.contentResolver.update(
+                ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId), values, null, null
+            ) > 0
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /**
+     * 予定を1件追加する。色を指定したのに付けられなかったときは、色なしで追加し直す。
      * 終日の予定は「UTCの0時〜翌0時」・タイムゾーン UTC で保存する（Androidの決まり）。
      */
     fun insertEvent(
         context: Context, calendarId: Long, title: String, date: LocalDate,
-        allDay: Boolean, startMinutes: Int, endMinutes: Int
-    ): Boolean {
-        if (!hasWritePermission(context)) return false
-        val values = ContentValues().apply {
+        allDay: Boolean, startMinutes: Int, endMinutes: Int, color: EventColor? = null
+    ): InsertResult {
+        if (!hasWritePermission(context)) return InsertResult.FAILED
+        fun build(withColor: Boolean) = ContentValues().apply {
             put(CalendarContract.Events.CALENDAR_ID, calendarId)
             put(CalendarContract.Events.TITLE, title)
             if (allDay) {
@@ -180,11 +281,16 @@ object CalendarRepository {
                 put(CalendarContract.Events.ALL_DAY, 0)
                 put(CalendarContract.Events.EVENT_TIMEZONE, zone.id)
             }
+            if (withColor && color != null) putColor(this, color)
         }
-        return try {
-            context.contentResolver.insert(CalendarContract.Events.CONTENT_URI, values) != null
+        fun insert(withColor: Boolean): Boolean = try {
+            context.contentResolver.insert(CalendarContract.Events.CONTENT_URI, build(withColor)) != null
         } catch (_: Exception) {
             false
         }
+        if (insert(color != null)) return InsertResult.OK
+        // 色が原因で失敗した可能性があるので、色なしでもう一度試す
+        if (color != null && insert(false)) return InsertResult.OK_WITHOUT_COLOR
+        return InsertResult.FAILED
     }
 }

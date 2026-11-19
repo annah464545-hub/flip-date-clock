@@ -52,7 +52,7 @@ class TodayPanel(host: MainActivity) : Panel(host) {
         // ---- 予定
         container.addView(label("予定", 16f, 20))
         if (CalendarRepository.hasReadPermission(host)) {
-            CalendarUi.addEventRows(host, container, CalendarRepository.eventsOn(host, date), date)
+            CalendarUi.addEventRows(host, container, CalendarRepository.eventsOn(host, date), date) { render() }
         } else {
             container.addView(CalendarUi.permissionBlock(host))
         }

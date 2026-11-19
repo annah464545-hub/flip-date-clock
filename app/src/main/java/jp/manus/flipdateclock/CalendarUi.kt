@@ -1,11 +1,14 @@
 package jp.manus.flipdateclock
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.ContentUris
 import android.content.Intent
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.provider.CalendarContract
 import android.provider.Settings
+import android.view.Gravity
 import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
@@ -55,7 +58,9 @@ object CalendarUi {
     }
 
     /** その日の予定の一覧を [container] に追加する。予定がなければ「予定はありません」。 */
-    fun addEventRows(activity: Activity, container: LinearLayout, events: List<CalEvent>, date: LocalDate) {
+    fun addEventRows(
+        activity: Activity, container: LinearLayout, events: List<CalEvent>, date: LocalDate, onChanged: () -> Unit
+    ) {
         if (events.isEmpty()) {
             container.addView(TextView(activity).apply {
                 text = "予定はありません"; textSize = 14f; setTextColor(0xFF888888.toInt())
@@ -66,7 +71,7 @@ object CalendarUi {
             val row = LinearLayout(activity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 setPadding(0, dp(activity, 6), 0, dp(activity, 6))
-                setOnClickListener { openInCalendar(activity, e) }
+                setOnClickListener { showEventActions(activity, e, onChanged) }
             }
             row.addView(TextView(activity).apply {
                 setBackgroundColor(e.color)
@@ -83,9 +88,116 @@ object CalendarUi {
             container.addView(row)
         }
         container.addView(TextView(activity).apply {
-            text = "予定をタップすると、カレンダーアプリで開きます。"
+            text = "予定をタップすると、色の変更や、カレンダーアプリで開くことができます。"
             textSize = 12f; setTextColor(0xFF888888.toInt()); setPadding(0, dp(activity, 6), 0, 0)
         })
+    }
+
+    private fun sameColor(a: Int, b: Int) = (a or 0xFF000000.toInt()) == (b or 0xFF000000.toInt())
+
+    /** 背景色の上で読みやすい文字色（黒か白）。 */
+    fun readableOn(bg: Int): Int {
+        val r = (bg shr 16) and 0xFF
+        val g = (bg shr 8) and 0xFF
+        val b = bg and 0xFF
+        return if ((0.299 * r + 0.587 * g + 0.114 * b) / 255.0 > 0.6) 0xFF111111.toInt() else 0xFFFFFFFF.toInt()
+    }
+
+    /**
+     * 色の丸いボタンの一覧。選んでいる色には「✓」と青い輪が付く。
+     * [defaultLabel] を渡すと、先頭に「標準」（カレンダーの色のまま／元に戻す）のボタンが付き、押すと null が返る。
+     * [selected] が null のときは、標準が選ばれている状態として表示する。
+     */
+    fun colorPicker(
+        activity: Activity, colors: List<EventColor>, selected: Int?, defaultLabel: String?,
+        onPick: (EventColor?) -> Unit
+    ): View {
+        val box = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        val tiles = ArrayList<EventColor?>()
+        if (defaultLabel != null) tiles.add(null)
+        tiles.addAll(colors)
+        val size = dp(activity, 40)
+        val margin = dp(activity, 4)
+        for (rowTiles in tiles.chunked(6)) {
+            val row = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+            for (choice in rowTiles) {
+                val isSelected = if (choice == null) selected == null else selected != null && sameColor(choice.color, selected)
+                row.addView(TextView(activity).apply {
+                    gravity = Gravity.CENTER
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(choice?.color ?: 0xFFEEEEEE.toInt())
+                        setStroke(dp(activity, if (isSelected) 3 else 1), if (isSelected) 0xFF3482FF.toInt() else 0xFF999999.toInt())
+                    }
+                    if (choice == null) {
+                        text = defaultLabel
+                        textSize = 10f
+                        setTextColor(0xFF555555.toInt())
+                    } else {
+                        text = if (isSelected) "✓" else ""
+                        textSize = 16f
+                        setTextColor(readableOn(choice.color))
+                    }
+                    setOnClickListener { onPick(choice) }
+                }, LinearLayout.LayoutParams(size, size).apply { setMargins(margin, margin, margin, margin) })
+            }
+            box.addView(row)
+        }
+        return box
+    }
+
+    /** 予定をタップしたときのメニュー。 */
+    fun showEventActions(activity: Activity, e: CalEvent, onChanged: () -> Unit) {
+        val info = CalendarRepository.eventInfo(activity, e.id)
+        val items = ArrayList<String>()
+        val actions = ArrayList<() -> Unit>()
+        if (info != null && info.writable) {
+            items.add("色を変更")
+            actions.add { showColorDialog(activity, e, info, onChanged) }
+        } else {
+            items.add("色を変更（読み取り専用のカレンダーでは不可）")
+            actions.add { Toast.makeText(activity, "このカレンダーの予定は、読み取り専用のため色を変更できません", Toast.LENGTH_SHORT).show() }
+        }
+        items.add("カレンダーアプリで開く")
+        actions.add { openInCalendar(activity, e) }
+        AlertDialog.Builder(activity)
+            .setTitle(e.title)
+            .setItems(items.toTypedArray()) { _, which -> actions[which]() }
+            .setNegativeButton("閉じる", null)
+            .show()
+    }
+
+    /** 既にある予定の色を選び直すダイアログ。選ぶとすぐに反映される。 */
+    private fun showColorDialog(activity: Activity, e: CalEvent, info: EventInfo, onChanged: () -> Unit) {
+        val colors = CalendarRepository.eventColorsFor(activity, info.accountName, info.accountType)
+        val box = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(activity, 20), dp(activity, 12), dp(activity, 20), 0)
+        }
+        var dialog: AlertDialog? = null
+        box.addView(TextView(activity).apply {
+            text = "「標準」は、カレンダー本来の色に戻します。繰り返しの予定は、すべての回の色が変わります。"
+            textSize = 12f
+            setTextColor(0xFF888888.toInt())
+            setPadding(0, 0, 0, dp(activity, 8))
+        })
+        // 標準の色を選んでいる印は付けない（今の色がカレンダー本来の色かどうかは、ここでは分からないため）
+        box.addView(colorPicker(activity, colors, e.color, "標準") { choice ->
+            val ok = CalendarRepository.setEventColor(activity, e.id, choice)
+            Toast.makeText(activity, if (ok) "色を変更しました" else "色を変更できませんでした", Toast.LENGTH_SHORT).show()
+            dialog?.dismiss()
+            if (ok) {
+                CalendarWidget.refreshAll(activity)
+                onChanged()
+            }
+        })
+        val created = AlertDialog.Builder(activity)
+            .setTitle("「${e.title}」の色")
+            .setView(box)
+            .setNegativeButton("閉じる", null)
+            .create()
+        dialog = created
+        created.show()
     }
 
     /** カレンダーの権限がないときに表示する、説明と許可ボタン。 */
