@@ -173,7 +173,7 @@ open class FlipClockWidget : AppWidgetProvider() {
                     views.setTextViewText(R.id.holiday_name, holiday.orEmpty())
                     views.setViewVisibility(R.id.holiday_name, if (holiday.isNullOrBlank()) android.view.View.GONE else android.view.View.VISIBLE)
                 }
-                val open = PendingIntent.getActivity(context, 0, Intent(context, SettingsActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
                 views.setOnClickPendingIntent(if (dateOnly || squareLayout) R.id.widget_root else R.id.time_flipper, open)
                 manager.updateAppWidget(id, views)
             }

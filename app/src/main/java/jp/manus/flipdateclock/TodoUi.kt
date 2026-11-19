@@ -15,7 +15,7 @@ import java.time.LocalDate
 /** ToDoの追加フォームの入力途中の内容（画面を作り直しても失わないように持っておく）。 */
 class TodoDraft(var title: String = "", var due: LocalDate? = null)
 
-/** ToDo画面（TodoActivity）と日別画面（DayActivity）で共通に使う、ToDoの行・追加フォーム・編集ダイアログ。 */
+/** 「ToDo」タブ(TodoPanel)と「本日の確認」タブ(TodayPanel)で共通に使う、ToDoの行・追加フォーム・編集ダイアログ。 */
 object TodoUi {
     private val WEEKDAYS = arrayOf("日", "月", "火", "水", "木", "金", "土")
 

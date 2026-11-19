@@ -14,7 +14,7 @@ import java.time.YearMonth
 
 /**
  * 月間カレンダーのウィジェット（4×6）。6週×7日のマスに、祝日と予定（最大3行）を表示する。
- * ・マスをタップ → その日の予定の一覧と、予定の追加画面(DayActivity)
+ * ・マスをタップ → メイン画面の「本日の確認」タブで、その日の予定とToDoを表示
  * ・「‹」「›」で前後の月、「今日」で今月に戻る、「＋」で予定を追加
  */
 class CalendarWidget : AppWidgetProvider() {
@@ -103,21 +103,16 @@ class CalendarWidget : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
-        private fun openDay(context: Context, date: LocalDate, code: Int): PendingIntent =
-            PendingIntent.getActivity(
-                context, code,
-                Intent(context, DayActivity::class.java)
-                    .putExtra(DayActivity.EXTRA_EPOCH_DAY, date.toEpochDay())
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        /** メイン画面を、指定したタブ（と日付）で開く。 */
+        private fun openApp(context: Context, tab: Int, date: LocalDate?, code: Int): PendingIntent {
+            val intent = Intent(context, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_TAB, tab)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            if (date != null) intent.putExtra(MainActivity.EXTRA_EPOCH_DAY, date.toEpochDay())
+            return PendingIntent.getActivity(
+                context, code, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-
-        private fun openTodo(context: Context, code: Int): PendingIntent =
-            PendingIntent.getActivity(
-                context, code,
-                Intent(context, TodoActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
+        }
 
         private fun dim(color: Int): Int = (color and 0x00FFFFFF) or 0x66000000
 
@@ -157,13 +152,14 @@ class CalendarWidget : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.cal_prev, broadcast(context, ACTION_PREV, 9001))
             views.setOnClickPendingIntent(R.id.cal_next, broadcast(context, ACTION_NEXT, 9002))
             views.setOnClickPendingIntent(R.id.cal_today, broadcast(context, ACTION_TODAY, 9003))
-            views.setOnClickPendingIntent(R.id.cal_todo, openTodo(context, 9102))
+            views.setOnClickPendingIntent(R.id.cal_todo, openApp(context, MainActivity.TAB_TODO, null, 9102))
             views.setOnClickPendingIntent(
-                R.id.cal_add, openDay(context, if (offset == 0) today else first, 9100)
+                R.id.cal_add,
+                openApp(context, MainActivity.TAB_SCHEDULE, if (offset == 0) today else first, 9100)
             )
             if (!hasPermission) {
                 views.setViewVisibility(R.id.cal_notice, View.VISIBLE)
-                views.setOnClickPendingIntent(R.id.cal_notice, openDay(context, today, 9101))
+                views.setOnClickPendingIntent(R.id.cal_notice, openApp(context, MainActivity.TAB_SCHEDULE, today, 9101))
             }
 
             for (n in 0 until CELLS) {
@@ -187,7 +183,7 @@ class CalendarWidget : AppWidgetProvider() {
                 )
                 views.setTextViewText(day, date.dayOfMonth.toString())
                 views.setTextColor(day, if (inMonth) baseColor else dim(baseColor))
-                views.setOnClickPendingIntent(cell, openDay(context, date, 100 + n))
+                views.setOnClickPendingIntent(cell, openApp(context, MainActivity.TAB_TODAY, date, 100 + n))
 
                 // マスの中身：祝日名 → 予定 → ToDo の順に並べ、3行に収まらなければ最後を「+N」にする
                 val chips = ArrayList<Chip>()

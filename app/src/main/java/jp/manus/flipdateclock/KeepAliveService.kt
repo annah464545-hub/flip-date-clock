@@ -30,7 +30,7 @@ class KeepAliveService : Service() {
             NotificationChannel(CHANNEL_ID, "常駐モード", NotificationManager.IMPORTANCE_MIN)
         )
         val open = PendingIntent.getActivity(
-            this, 0, Intent(this, SettingsActivity::class.java),
+            this, 0, Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = Notification.Builder(this, CHANNEL_ID)
