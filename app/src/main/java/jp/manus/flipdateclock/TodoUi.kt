@@ -11,15 +11,51 @@ import android.view.Gravity
 import android.view.View
 import android.widget.*
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
-/** ToDoの追加フォームの入力途中の内容（画面を作り直しても失わないように持っておく）。 */
-class TodoDraft(var title: String = "", var due: LocalDate? = null)
+/**
+ * ToDoの追加フォームの入力途中の内容（画面を作り直しても失わないように持っておく）。
+ * 期限の種類(kind)に応じて、使う日付が変わる：指定日は start、〜まではend、期間は start と end。
+ */
+class TodoDraft(
+    var title: String = "",
+    var kind: TodoItem.Kind = TodoItem.Kind.NONE,
+    var start: LocalDate = LocalDate.now(),
+    var end: LocalDate = LocalDate.now()
+) {
+    /** 保存する (開始日, 終了日) の組。 */
+    fun schedule(): Pair<LocalDate?, LocalDate?> = when (kind) {
+        TodoItem.Kind.NONE -> null to null
+        TodoItem.Kind.ON_DAY -> start to start
+        TodoItem.Kind.UNTIL -> null to end
+        TodoItem.Kind.RANGE -> TodoRepository.normalize(start, end)
+    }
+
+    fun resetSchedule() {
+        kind = TodoItem.Kind.NONE
+        start = LocalDate.now()
+        end = LocalDate.now()
+    }
+
+    companion object {
+        fun fromItem(item: TodoItem): TodoDraft {
+            val today = LocalDate.now()
+            return TodoDraft(
+                title = item.title,
+                kind = item.kind,
+                start = item.start ?: item.end ?: today,
+                end = item.end ?: today
+            )
+        }
+    }
+}
 
 /** 「ToDo」タブ(TodoPanel)と「本日の確認」タブ(TodayPanel)で共通に使う、ToDoの行・追加フォーム・編集ダイアログ。 */
 object TodoUi {
     private val WEEKDAYS = arrayOf("日", "月", "火", "水", "木", "金", "土")
 
-    fun dueLabel(date: LocalDate): String {
+    /** 「11/25（水）」。今年以外は年も付ける。 */
+    fun dateLabel(date: LocalDate): String {
         val prefix = if (date.year == LocalDate.now().year) "" else "${date.year}/"
         return "$prefix${date.monthValue}/${date.dayOfMonth}（${WEEKDAYS[date.dayOfWeek.value % 7]}）"
     }
@@ -30,8 +66,40 @@ object TodoUi {
         CalendarWidget.refreshAll(activity)
     }
 
+    /** 終了日までの残りを「あと3日」「今日まで」「3日超過」で表す。 */
+    private fun remaining(end: LocalDate, today: LocalDate): String {
+        val d = ChronoUnit.DAYS.between(today, end)
+        return when {
+            d == 0L -> "今日まで"
+            d > 0 -> "あと${d}日"
+            else -> "${-d}日超過"
+        }
+    }
+
+    /** 期限の種類ごとの表示。期限なしは null（何も表示しない）。 */
+    fun scheduleText(item: TodoItem, today: LocalDate): String? {
+        val end = item.end ?: return null
+        return when (item.kind) {
+            TodoItem.Kind.NONE -> null
+            TodoItem.Kind.ON_DAY -> {
+                val d = ChronoUnit.DAYS.between(today, end)
+                dateLabel(end) + "　" + when {
+                    d == 0L -> "今日"
+                    d > 0 -> "あと${d}日"
+                    else -> "${-d}日超過"
+                }
+            }
+            TodoItem.Kind.UNTIL -> "${dateLabel(end)}まで　${remaining(end, today)}"
+            TodoItem.Kind.RANGE -> {
+                val start = item.start ?: end
+                val tail = if (today.isBefore(start)) "開始まで${ChronoUnit.DAYS.between(today, start)}日" else remaining(end, today)
+                "${dateLabel(start)}〜${dateLabel(end)}　$tail"
+            }
+        }
+    }
+
     /** ToDoの1行。チェックで完了を切り替え、本文をタップで編集する。 */
-    fun row(activity: Activity, item: TodoItem, showDue: Boolean, onChanged: () -> Unit): View {
+    fun row(activity: Activity, item: TodoItem, showSchedule: Boolean, onChanged: () -> Unit): View {
         val row = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -51,35 +119,115 @@ object TodoUi {
             setPadding(0, dp(activity, 6), 0, dp(activity, 6))
             setOnClickListener { showEditDialog(activity, item, onChanged) }
         }
-        val title = TextView(activity).apply {
+        body.addView(TextView(activity).apply {
             text = item.title
             textSize = 16f
             if (item.done) {
                 paintFlags = paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
                 setTextColor(0xFF999999.toInt())
             }
-        }
-        body.addView(title)
-        val due = item.due
-        if (showDue && due != null) {
+        })
+        val today = LocalDate.now()
+        val schedule = if (showSchedule) scheduleText(item, today) else null
+        if (schedule != null) {
             body.addView(TextView(activity).apply {
                 textSize = 12f
-                text = "期限 ${dueLabel(due)}"
-                val overdue = !item.done && due.isBefore(LocalDate.now())
-                setTextColor(if (overdue) activity.getColor(R.color.widget_sun) else 0xFF666666.toInt())
+                text = schedule
+                val start = item.effectiveStart
+                setTextColor(
+                    when {
+                        item.isOverdue(today) -> activity.getColor(R.color.widget_sun)
+                        start != null && start.isAfter(today) -> 0xFF999999.toInt() // まだ始まっていない
+                        else -> 0xFF666666.toInt()
+                    }
+                )
             })
         }
         row.addView(body, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         return row
     }
 
-    private fun pickDate(activity: Activity, initial: LocalDate?, onPicked: (LocalDate) -> Unit) {
-        val base = initial ?: LocalDate.now()
+    private fun pickDate(activity: Activity, initial: LocalDate, onPicked: (LocalDate) -> Unit) {
         DatePickerDialog(activity, { _, y, m, d -> onPicked(LocalDate.of(y, m + 1, d)) },
-            base.year, base.monthValue - 1, base.dayOfMonth).show()
+            initial.year, initial.monthValue - 1, initial.dayOfMonth).show()
     }
 
-    /** ToDoの追加フォーム（タイトル・期限・追加ボタン）。追加できたら [onAdded] を呼ぶ。 */
+    /**
+     * 期限の入力欄。「期限なし／指定日／〜まで／期間」の4つから選び、選んだ種類に合わせて日付の欄が変わる。
+     * 入力した内容は [draft] に書き込まれる。
+     */
+    fun scheduleEditor(activity: Activity, draft: TodoDraft): View {
+        val box = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        val kinds = listOf(
+            TodoItem.Kind.NONE to "期限なし",
+            TodoItem.Kind.ON_DAY to "指定日",
+            TodoItem.Kind.UNTIL to "〜まで",
+            TodoItem.Kind.RANGE to "期間"
+        )
+        val ids = kinds.map { View.generateViewId() }
+        val group = RadioGroup(activity).apply { orientation = RadioGroup.HORIZONTAL }
+        kinds.forEachIndexed { i, (_, name) ->
+            group.addView(
+                RadioButton(activity).apply { id = ids[i]; text = name; textSize = 13f },
+                RadioGroup.LayoutParams(0, RadioGroup.LayoutParams.WRAP_CONTENT, 1f)
+            )
+        }
+        group.check(ids[kinds.indexOfFirst { it.first == draft.kind }.coerceAtLeast(0)])
+        box.addView(group)
+
+        val detail = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        box.addView(detail)
+
+        fun caption(text: String) = TextView(activity).apply {
+            this.text = text
+            textSize = 12f
+            setTextColor(0xFF888888.toInt())
+            setPadding(0, dp(activity, 4), 0, 0)
+        }
+
+        lateinit var refresh: () -> Unit
+        fun dateButton(date: LocalDate, prefix: String, onPicked: (LocalDate) -> Unit) = Button(activity).apply {
+            text = "$prefix${dateLabel(date)}"
+            setOnClickListener { pickDate(activity, date) { onPicked(it); refresh() } }
+        }
+        refresh = {
+            detail.removeAllViews()
+            when (draft.kind) {
+                TodoItem.Kind.NONE -> detail.addView(caption("いつまでに、という期限は設けません。"))
+                TodoItem.Kind.ON_DAY -> {
+                    detail.addView(dateButton(draft.start, "実施する日　") { draft.start = it })
+                    detail.addView(caption("その日だけのToDoです。"))
+                }
+                TodoItem.Kind.UNTIL -> {
+                    detail.addView(dateButton(draft.end, "締め切り　") { draft.end = it })
+                    detail.addView(caption("入力した日から始められて、この日までに終えるToDoです。"))
+                }
+                TodoItem.Kind.RANGE -> {
+                    val row = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+                    row.addView(
+                        dateButton(draft.start, "") { draft.start = it; if (draft.end.isBefore(it)) draft.end = it },
+                        LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                    )
+                    row.addView(TextView(activity).apply { text = "〜"; textSize = 16f; gravity = Gravity.CENTER },
+                        LinearLayout.LayoutParams(dp(activity, 28), LinearLayout.LayoutParams.WRAP_CONTENT))
+                    row.addView(
+                        dateButton(draft.end, "") { draft.end = it; if (draft.start.isAfter(it)) draft.start = it },
+                        LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                    )
+                    detail.addView(row)
+                    detail.addView(caption("開始日から終了日までに行うToDoです。"))
+                }
+            }
+        }
+        refresh()
+        group.setOnCheckedChangeListener { _, checkedId ->
+            val index = ids.indexOf(checkedId)
+            if (index >= 0) { draft.kind = kinds[index].first; refresh() }
+        }
+        return box
+    }
+
+    /** ToDoの追加フォーム（内容・期限・追加ボタン）。追加できたら [onAdded] を呼ぶ。 */
     fun addForm(activity: Activity, draft: TodoDraft, onAdded: () -> Unit): View {
         val box = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         val edit = EditText(activity).apply {
@@ -94,26 +242,15 @@ object TodoUi {
             override fun afterTextChanged(s: Editable?) { draft.title = s?.toString().orEmpty() }
         })
         box.addView(edit)
-
-        val row = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
-        val dueButton = Button(activity)
-        fun refreshDue() { dueButton.text = draft.due?.let { "期限 ${dueLabel(it)}" } ?: "期限なし" }
-        refreshDue()
-        dueButton.setOnClickListener { pickDate(activity, draft.due) { draft.due = it; refreshDue() } }
-        val clearButton = Button(activity).apply {
-            text = "期限なし"
-            setOnClickListener { draft.due = null; refreshDue() }
-        }
-        row.addView(dueButton, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 2f))
-        row.addView(clearButton, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        box.addView(row)
+        box.addView(scheduleEditor(activity, draft))
 
         box.addView(Button(activity).apply {
             text = "ToDoを追加"
             setOnClickListener {
-                val ok = TodoRepository.add(activity, draft.title, draft.due)
-                if (ok) {
+                val (start, end) = draft.schedule()
+                if (TodoRepository.add(activity, draft.title, start, end)) {
                     draft.title = ""
+                    draft.resetSchedule()
                     changed(activity)
                     onAdded()
                 } else {
@@ -126,7 +263,7 @@ object TodoUi {
 
     /** 編集ダイアログ。内容と期限の変更、削除ができる。 */
     fun showEditDialog(activity: Activity, item: TodoItem, onChanged: () -> Unit) {
-        var due = item.due
+        val draft = TodoDraft.fromItem(item)
         val box = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(activity, 20), dp(activity, 8), dp(activity, 20), 0)
@@ -138,27 +275,18 @@ object TodoUi {
             setSelection(text.length)
         }
         box.addView(edit)
-        val row = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
-        val dueButton = Button(activity)
-        fun refreshDue() { dueButton.text = due?.let { "期限 ${dueLabel(it)}" } ?: "期限なし（タップで設定）" }
-        refreshDue()
-        dueButton.setOnClickListener { pickDate(activity, due) { due = it; refreshDue() } }
-        row.addView(dueButton, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 2f))
-        row.addView(Button(activity).apply {
-            text = "なし"
-            setOnClickListener { due = null; refreshDue() }
-        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        box.addView(row)
+        box.addView(scheduleEditor(activity, draft))
 
         AlertDialog.Builder(activity)
             .setTitle("ToDoを編集")
-            .setView(box)
+            .setView(ScrollView(activity).apply { addView(box) })
             .setPositiveButton("保存") { _, _ ->
                 val title = edit.text.toString().trim().take(TodoRepository.MAX_TITLE)
                 if (title.isEmpty()) {
                     Toast.makeText(activity, "ToDoの内容を入力してください", Toast.LENGTH_SHORT).show()
                 } else {
-                    TodoRepository.update(activity, item.copy(title = title, due = due))
+                    val (start, end) = draft.schedule()
+                    TodoRepository.update(activity, item.copy(title = title, start = start, end = end))
                     changed(activity)
                     onChanged()
                 }

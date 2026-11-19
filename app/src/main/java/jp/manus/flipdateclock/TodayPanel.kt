@@ -20,6 +20,10 @@ class TodayPanel(host: MainActivity) : Panel(host) {
         setOnClickListener { onClick() }
     }.also { it.layoutParams = LinearLayout.LayoutParams(dp(widthDp), LinearLayout.LayoutParams.WRAP_CONTENT) }
 
+    private fun todoRows(items: List<TodoItem>) {
+        items.forEach { container.addView(TodoUi.row(host, it, true) { render() }) }
+    }
+
     override fun render() {
         container.removeAllViews()
         val date = host.selectedDate
@@ -55,21 +59,31 @@ class TodayPanel(host: MainActivity) : Panel(host) {
 
         // ---- ToDo（タスク）
         val all = TodoRepository.all(host)
-        val dueToday = TodoRepository.sorted(all.filter { it.due == date })
-        container.addView(label(if (date == today) "ToDo（今日が期限）" else "ToDo（この日が期限）", 16f, 24))
-        if (dueToday.isEmpty()) container.addView(label("この日が期限のToDoはありません", 14f, 0, 0xFF888888.toInt()))
-        dueToday.forEach { container.addView(TodoUi.row(host, it, false) { render() }) }
 
+        // 今日を見ているときだけ、期限切れを先頭に出す（見逃さないように）
         if (date == today) {
-            val overdue = all.filter { !it.done && it.due != null && it.due.isBefore(today) }.sortedBy { it.due }
+            val overdue = all.filter { it.isOverdue(today) }.sortedBy { it.end }
             if (overdue.isNotEmpty()) {
                 container.addView(label("期限切れのToDo（${overdue.size}件）", 16f, 24, host.getColor(R.color.widget_sun)))
-                overdue.forEach { container.addView(TodoUi.row(host, it, true) { render() }) }
+                todoRows(overdue)
             }
-            val noDue = all.filter { !it.done && it.due == null }.sortedBy { it.createdAt }
+        }
+
+        // その日に取り組めるToDo（指定日・〜まで・期間のうち、その日が含まれるもの）
+        val active = TodoRepository.sorted(all.filter { it.activeOn(date) })
+        container.addView(label(if (date == today) "今日のToDo" else "この日のToDo", 16f, 24))
+        if (active.isEmpty()) {
+            container.addView(label("この日に取り組むToDoはありません", 14f, 0, 0xFF888888.toInt()))
+        } else {
+            todoRows(active)
+        }
+
+        // 期限なしは、日付に関係ないので、今日を見ているときにだけ1か所にまとめて出す
+        if (date == today) {
+            val noDue = all.filter { !it.done && it.kind == TodoItem.Kind.NONE }.sortedBy { it.createdAt }
             if (noDue.isNotEmpty()) {
                 container.addView(label("期限なしのToDo（${noDue.size}件）", 16f, 24))
-                noDue.forEach { container.addView(TodoUi.row(host, it, false) { render() }) }
+                todoRows(noDue)
             }
         }
     }

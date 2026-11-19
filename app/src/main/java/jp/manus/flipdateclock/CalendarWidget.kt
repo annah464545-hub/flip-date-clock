@@ -138,7 +138,7 @@ class CalendarWidget : AppWidgetProvider() {
             val gridStart = first.minusDays((first.dayOfWeek.value % 7).toLong())
             val hasPermission = CalendarRepository.hasReadPermission(context)
             val events = CalendarRepository.eventsByDay(context, gridStart, gridStart.plusDays(CELLS.toLong()))
-            val todos = TodoRepository.openByDay(context, gridStart, gridStart.plusDays(CELLS.toLong()))
+            val todoMarks = TodoRepository.markersByDay(context, gridStart, gridStart.plusDays(CELLS.toLong()))
 
             val sunColor = context.getColor(R.color.widget_sun)
             val satColor = context.getColor(R.color.widget_sat)
@@ -192,7 +192,7 @@ class CalendarWidget : AppWidgetProvider() {
                 val holidayInEvents = holiday != null && dayEvents.any { it.title.contains(holiday) || holiday.contains(it.title) }
                 if (holiday != null && !holidayInEvents) chips.add(Chip(holiday, holidayChipBg, sunColor))
                 dayEvents.forEach { chips.add(Chip(it.title, it.color, readableOn(it.color))) }
-                todos[date]?.forEach { chips.add(Chip("☐ ${it.title}", neutralBg, neutralFg)) }
+                todoMarks[date]?.forEach { chips.add(Chip(it, neutralBg, neutralFg)) }
                 val shown = if (chips.size <= SLOTS) chips
                 else chips.take(SLOTS - 1) + Chip("+${chips.size - (SLOTS - 1)}", neutralBg, neutralFg)
                 for (k in 0 until SLOTS) {
