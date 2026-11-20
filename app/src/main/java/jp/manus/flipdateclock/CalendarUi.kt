@@ -8,6 +8,9 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.provider.CalendarContract
 import android.provider.Settings
+import android.text.SpannableString
+import android.text.method.LinkMovementMethod
+import android.text.style.URLSpan
 import android.text.util.Linkify
 import android.view.Gravity
 import android.view.View
@@ -20,6 +23,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.util.regex.Pattern
 
 /** 「スケジュール」「本日の確認」の両方で使う、予定の表示まわりの共通部品。 */
 object CalendarUi {
@@ -149,6 +153,33 @@ object CalendarUi {
         return box
     }
 
+    /**
+     * 日本の電話番号：03-1234-5678、090-1234-5678、0120-123-456、09012345678、+81 90-1234-5678 など。
+     * 日付（2026-11-20）や時刻を電話番号と取り違えないよう、「0から始まる10〜11桁」か「+81から始まる11〜12桁」に限る。
+     */
+    private val PHONE_PATTERN: Pattern = Pattern.compile(
+        "(?<![0-9A-Za-z+])(?:\\+81[- ]?[1-9]\\d{0,3}|0\\d{1,4})[-ー‐−―]?\\d{1,4}[-ー‐−―]?\\d{3,4}(?![0-9])"
+    )
+
+    /**
+     * 説明の文章のうち、URLはブラウザで開き、電話番号は電話アプリ（発信画面）で開くリンクにする。
+     * メールアドレスも、メールアプリで開くリンクになる。
+     */
+    fun linkify(text: String): CharSequence {
+        val spannable = SpannableString(text)
+        Linkify.addLinks(spannable, Linkify.WEB_URLS or Linkify.EMAIL_ADDRESSES)
+        val phoneFilter = Linkify.MatchFilter { source, start, end ->
+            val matched = source.subSequence(start, end).toString()
+            val digits = matched.count { it in '0'..'9' }
+            val lengthOk = if (matched.startsWith("+")) digits in 11..12 else digits in 10..11
+            // URLの一部（アドレスの中の数字の並びなど）は、電話番号として扱わない
+            lengthOk && spannable.getSpans(start, end, URLSpan::class.java).isEmpty()
+        }
+        val phoneUrl = Linkify.TransformFilter { _, url -> url.filter { it in '0'..'9' || it == '+' } }
+        Linkify.addLinks(spannable, PHONE_PATTERN, "tel:", phoneFilter, phoneUrl)
+        return spannable
+    }
+
     /** 日時の表記。終日・複数日にまたがる予定にも対応。 */
     fun whenText(e: CalEvent): String {
         if (e.allDay) {
@@ -225,9 +256,13 @@ object CalendarUi {
                 text = label; textSize = 12f; setTextColor(0xFF888888.toInt()); setPadding(0, dp(activity, 14), 0, 0)
             })
             box.addView(TextView(activity).apply {
-                if (links) autoLinkMask = Linkify.WEB_URLS or Linkify.EMAIL_ADDRESSES // 先に設定してから文字を入れる
-                text = value
                 textSize = 16f
+                if (links) {
+                    text = linkify(value)
+                    movementMethod = LinkMovementMethod.getInstance() // 下線つきの部分をタップできるようにする
+                } else {
+                    text = value
+                }
                 if (onClick != null) setOnClickListener { onClick() }
             })
         }
@@ -247,7 +282,6 @@ object CalendarUi {
             row("繰り返し", describeRepeat(detail.repeatRule))
             row("参加者", detail.attendees.joinToString("\n"))
             row("通知", detail.reminders.joinToString("\n"))
-            row("主催者", detail.organizer)
             row("説明", detail.description, links = true)
         }
         val calendarText = buildString {

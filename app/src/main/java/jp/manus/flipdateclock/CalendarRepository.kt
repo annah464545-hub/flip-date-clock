@@ -33,7 +33,6 @@ data class EventDetail(
     val location: String,
     val description: String,
     val repeatRule: String,
-    val organizer: String,
     val attendees: List<String>,
     val reminders: List<String>
 )
@@ -244,19 +243,17 @@ object CalendarRepository {
             var location = ""
             var description = ""
             var repeatRule = ""
-            var organizer = ""
             resolver.query(
                 ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId),
                 arrayOf(
                     CalendarContract.Events.EVENT_LOCATION, CalendarContract.Events.DESCRIPTION,
-                    CalendarContract.Events.RRULE, CalendarContract.Events.ORGANIZER
+                    CalendarContract.Events.RRULE
                 ), null, null, null
             )?.use { c ->
                 if (c.moveToFirst()) {
                     location = c.getString(0).orEmpty().trim()
                     description = c.getString(1).orEmpty().trim()
                     repeatRule = c.getString(2).orEmpty().trim()
-                    organizer = c.getString(3).orEmpty().trim()
                 }
             }
             val attendees = ArrayList<String>()
@@ -283,7 +280,7 @@ object CalendarRepository {
             )?.use { c ->
                 while (c.moveToNext()) reminders.add(reminderText(c.getInt(0), c.getInt(1)))
             }
-            return EventDetail(location, description, repeatRule, organizer, attendees, reminders)
+            return EventDetail(location, description, repeatRule, attendees, reminders)
         } catch (_: Exception) {
             return null
         }
