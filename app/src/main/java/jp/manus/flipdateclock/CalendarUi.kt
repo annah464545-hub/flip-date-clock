@@ -8,15 +8,18 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.provider.CalendarContract
 import android.provider.Settings
+import android.text.util.Linkify
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
 
 /** 「スケジュール」「本日の確認」の両方で使う、予定の表示まわりの共通部品。 */
 object CalendarUi {
@@ -71,7 +74,7 @@ object CalendarUi {
             val row = LinearLayout(activity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 setPadding(0, dp(activity, 6), 0, dp(activity, 6))
-                setOnClickListener { showEventActions(activity, e, onChanged) }
+                setOnClickListener { showEventDetail(activity, e, onChanged) }
             }
             row.addView(TextView(activity).apply {
                 setBackgroundColor(e.color)
@@ -88,7 +91,7 @@ object CalendarUi {
             container.addView(row)
         }
         container.addView(TextView(activity).apply {
-            text = "予定をタップすると、色の変更や、カレンダーアプリで開くことができます。"
+            text = "予定をタップすると、場所や説明などの詳細が表示されます。"
             textSize = 12f; setTextColor(0xFF888888.toInt()); setPadding(0, dp(activity, 6), 0, 0)
         })
     }
@@ -146,25 +149,122 @@ object CalendarUi {
         return box
     }
 
-    /** 予定をタップしたときのメニュー。 */
-    fun showEventActions(activity: Activity, e: CalEvent, onChanged: () -> Unit) {
-        val info = CalendarRepository.eventInfo(activity, e.id)
-        val items = ArrayList<String>()
-        val actions = ArrayList<() -> Unit>()
-        if (info != null && info.writable) {
-            items.add("色を変更")
-            actions.add { showColorDialog(activity, e, info, onChanged) }
-        } else {
-            items.add("色を変更（読み取り専用のカレンダーでは不可）")
-            actions.add { Toast.makeText(activity, "このカレンダーの予定は、読み取り専用のため色を変更できません", Toast.LENGTH_SHORT).show() }
+    /** 日時の表記。終日・複数日にまたがる予定にも対応。 */
+    fun whenText(e: CalEvent): String {
+        if (e.allDay) {
+            val first = Instant.ofEpochMilli(e.begin).atZone(ZoneOffset.UTC).toLocalDate()
+            val endExclusive = Instant.ofEpochMilli(e.end).atZone(ZoneOffset.UTC).toLocalDate()
+            val last = if (endExclusive.isAfter(first)) endExclusive.minusDays(1) else first
+            return if (last == first) "${dateLabel(first)}　終日" else "${dateLabel(first)}〜${dateLabel(last)}　終日"
         }
-        items.add("カレンダーアプリで開く")
-        actions.add { openInCalendar(activity, e) }
-        AlertDialog.Builder(activity)
-            .setTitle(e.title)
-            .setItems(items.toTypedArray()) { _, which -> actions[which]() }
+        val zone = ZoneId.systemDefault()
+        val begin = Instant.ofEpochMilli(e.begin).atZone(zone)
+        val end = Instant.ofEpochMilli(e.end).atZone(zone)
+        val beginTime = "%02d:%02d".format(begin.hour, begin.minute)
+        val endTime = "%02d:%02d".format(end.hour, end.minute)
+        return if (begin.toLocalDate() == end.toLocalDate()) {
+            "${dateLabel(begin.toLocalDate())}\n$beginTime〜$endTime"
+        } else {
+            "${dateLabel(begin.toLocalDate())} $beginTime\n〜 ${dateLabel(end.toLocalDate())} $endTime"
+        }
+    }
+
+    private val RRULE_DAYS = mapOf("MO" to "月", "TU" to "火", "WE" to "水", "TH" to "木", "FR" to "金", "SA" to "土", "SU" to "日")
+
+    /** 繰り返しの規則（RRULE）を、「毎週（月・水）」のような読みやすい文にする。読み取れなければ「繰り返しあり」。 */
+    fun describeRepeat(rule: String): String {
+        if (rule.isBlank()) return ""
+        val parts = rule.removePrefix("RRULE:").split(";").mapNotNull {
+            val kv = it.split("=", limit = 2)
+            if (kv.size == 2) kv[0].uppercase() to kv[1] else null
+        }.toMap()
+        val interval = parts["INTERVAL"]?.toIntOrNull() ?: 1
+        var text = when (parts["FREQ"]) {
+            "DAILY" -> if (interval == 1) "毎日" else "${interval}日ごと"
+            "WEEKLY" -> if (interval == 1) "毎週" else "${interval}週間ごと"
+            "MONTHLY" -> if (interval == 1) "毎月" else "${interval}か月ごと"
+            "YEARLY" -> if (interval == 1) "毎年" else "${interval}年ごと"
+            else -> return "繰り返しあり"
+        }
+        if (parts["FREQ"] == "WEEKLY") {
+            val days = parts["BYDAY"]?.split(",")?.mapNotNull { RRULE_DAYS[it.takeLast(2)] }.orEmpty()
+            if (days.isNotEmpty()) text += "（${days.joinToString("・")}）"
+        }
+        parts["COUNT"]?.let { text += "　${it}回" }
+        parts["UNTIL"]?.let { until ->
+            if (until.length >= 8) text += "　${until.substring(0, 4)}/${until.substring(4, 6)}/${until.substring(6, 8)}まで"
+        }
+        return text
+    }
+
+    /**
+     * 予定の詳細を、アプリの中で全部表示する（日時・場所・説明・繰り返し・参加者・通知・カレンダー）。
+     * 入っていない項目は出さない。ここから、色の変更と、カレンダーアプリで開く（編集する）ことができる。
+     */
+    fun showEventDetail(activity: Activity, e: CalEvent, onChanged: () -> Unit) {
+        val info = CalendarRepository.eventInfo(activity, e.id)
+        val detail = CalendarRepository.eventDetail(activity, e.id)
+        val box = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(activity, 20), dp(activity, 12), dp(activity, 20), dp(activity, 4))
+        }
+
+        // 見出し：予定の色の帯 + タイトル
+        val head = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+        head.addView(TextView(activity).apply {
+            setBackgroundColor(e.color)
+            layoutParams = LinearLayout.LayoutParams(dp(activity, 6), LinearLayout.LayoutParams.MATCH_PARENT)
+                .apply { marginEnd = dp(activity, 12) }
+        })
+        head.addView(TextView(activity).apply { text = e.title; textSize = 20f })
+        box.addView(head)
+
+        fun row(label: String, value: String, links: Boolean = false, onClick: (() -> Unit)? = null) {
+            if (value.isBlank()) return
+            box.addView(TextView(activity).apply {
+                text = label; textSize = 12f; setTextColor(0xFF888888.toInt()); setPadding(0, dp(activity, 14), 0, 0)
+            })
+            box.addView(TextView(activity).apply {
+                if (links) autoLinkMask = Linkify.WEB_URLS or Linkify.EMAIL_ADDRESSES // 先に設定してから文字を入れる
+                text = value
+                textSize = 16f
+                if (onClick != null) setOnClickListener { onClick() }
+            })
+        }
+
+        row("日時", whenText(e))
+        if (detail != null) {
+            row(
+                if (detail.location.isNotEmpty()) "場所（タップで地図）" else "場所", detail.location,
+                onClick = {
+                    try {
+                        activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(detail.location))))
+                    } catch (_: Exception) {
+                        Toast.makeText(activity, "地図アプリを開けませんでした", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            )
+            row("繰り返し", describeRepeat(detail.repeatRule))
+            row("参加者", detail.attendees.joinToString("\n"))
+            row("通知", detail.reminders.joinToString("\n"))
+            row("主催者", detail.organizer)
+            row("説明", detail.description, links = true)
+        }
+        val calendarText = buildString {
+            append(e.calendarName)
+            if (info != null && info.accountName.isNotBlank() && info.accountName != e.calendarName) append("（${info.accountName}）")
+            if (info != null && !info.writable) append("　読み取り専用")
+        }
+        row("カレンダー", calendarText)
+
+        val builder = AlertDialog.Builder(activity)
+            .setView(ScrollView(activity).apply { addView(box) })
+            .setPositiveButton("カレンダーアプリで開く（編集）") { _, _ -> openInCalendar(activity, e) }
             .setNegativeButton("閉じる", null)
-            .show()
+        if (info != null && info.writable) {
+            builder.setNeutralButton("色を変更") { _, _ -> showColorDialog(activity, e, info, onChanged) }
+        }
+        builder.show()
     }
 
     /** 既にある予定の色を選び直すダイアログ。選ぶとすぐに反映される。 */

@@ -28,6 +28,16 @@ data class EventColor(val key: String?, val color: Int)
 /** 予定が入っているカレンダーの情報（色の候補を調べたり、書き込めるかを確かめたりするため）。 */
 data class EventInfo(val calendarId: Long, val accountName: String, val accountType: String, val writable: Boolean)
 
+/** 予定の詳細情報（場所・説明・繰り返し・参加者・通知など）。入っていない項目は空。 */
+data class EventDetail(
+    val location: String,
+    val description: String,
+    val repeatRule: String,
+    val organizer: String,
+    val attendees: List<String>,
+    val reminders: List<String>
+)
+
 /** 予定の追加結果。色だけ付けられなかった場合は OK_WITHOUT_COLOR。 */
 enum class InsertResult { FAILED, OK, OK_WITHOUT_COLOR }
 
@@ -205,6 +215,78 @@ object CalendarRepository {
             return FALLBACK_COLORS
         }
         return if (list.isEmpty()) FALLBACK_COLORS else list.sortedBy { it.key?.toIntOrNull() ?: Int.MAX_VALUE }
+    }
+
+    private fun attendeeStatus(status: Int): String = when (status) {
+        CalendarContract.Attendees.ATTENDEE_STATUS_ACCEPTED -> "（参加）"
+        CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED -> "（不参加）"
+        CalendarContract.Attendees.ATTENDEE_STATUS_TENTATIVE -> "（未定）"
+        CalendarContract.Attendees.ATTENDEE_STATUS_INVITED -> "（返信待ち）"
+        else -> ""
+    }
+
+    private fun reminderText(minutes: Int, method: Int): String {
+        val timing = when {
+            minutes < 0 -> "標準の通知"
+            minutes == 0 -> "開始時"
+            minutes % 1440 == 0 -> "${minutes / 1440}日前"
+            minutes % 60 == 0 -> "${minutes / 60}時間前"
+            else -> "${minutes}分前"
+        }
+        return if (method == CalendarContract.Reminders.METHOD_EMAIL) "$timing（メール）" else timing
+    }
+
+    /** 予定の詳細情報。読み取れなかったときは null。 */
+    fun eventDetail(context: Context, eventId: Long): EventDetail? {
+        if (!hasReadPermission(context)) return null
+        try {
+            val resolver = context.contentResolver
+            var location = ""
+            var description = ""
+            var repeatRule = ""
+            var organizer = ""
+            resolver.query(
+                ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId),
+                arrayOf(
+                    CalendarContract.Events.EVENT_LOCATION, CalendarContract.Events.DESCRIPTION,
+                    CalendarContract.Events.RRULE, CalendarContract.Events.ORGANIZER
+                ), null, null, null
+            )?.use { c ->
+                if (c.moveToFirst()) {
+                    location = c.getString(0).orEmpty().trim()
+                    description = c.getString(1).orEmpty().trim()
+                    repeatRule = c.getString(2).orEmpty().trim()
+                    organizer = c.getString(3).orEmpty().trim()
+                }
+            }
+            val attendees = ArrayList<String>()
+            resolver.query(
+                CalendarContract.Attendees.CONTENT_URI,
+                arrayOf(
+                    CalendarContract.Attendees.ATTENDEE_NAME, CalendarContract.Attendees.ATTENDEE_EMAIL,
+                    CalendarContract.Attendees.ATTENDEE_STATUS
+                ),
+                "${CalendarContract.Attendees.EVENT_ID} = ?", arrayOf(eventId.toString()), null
+            )?.use { c ->
+                while (c.moveToNext()) {
+                    val name = c.getString(0).orEmpty().trim()
+                    val email = c.getString(1).orEmpty().trim()
+                    val who = if (name.isNotEmpty() && email.isNotEmpty() && name != email) "$name <$email>" else name.ifEmpty { email }
+                    if (who.isNotEmpty()) attendees.add(who + attendeeStatus(c.getInt(2)))
+                }
+            }
+            val reminders = ArrayList<String>()
+            resolver.query(
+                CalendarContract.Reminders.CONTENT_URI,
+                arrayOf(CalendarContract.Reminders.MINUTES, CalendarContract.Reminders.METHOD),
+                "${CalendarContract.Reminders.EVENT_ID} = ?", arrayOf(eventId.toString()), null
+            )?.use { c ->
+                while (c.moveToNext()) reminders.add(reminderText(c.getInt(0), c.getInt(1)))
+            }
+            return EventDetail(location, description, repeatRule, organizer, attendees, reminders)
+        } catch (_: Exception) {
+            return null
+        }
     }
 
     /** 予定が入っているカレンダーの情報。調べられなかったときは null。 */

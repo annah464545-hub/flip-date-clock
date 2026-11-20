@@ -2,10 +2,14 @@ package jp.manus.flipdateclock
 
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import android.content.Intent
+import android.provider.CalendarContract
 import android.text.InputType
 import android.view.View
 import android.widget.*
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZoneOffset
 
 /** 「スケジュール」タブ：予定を追加する入力画面。追加先は端末のGoogleカレンダー。 */
 class SchedulePanel(host: MainActivity) : Panel(host) {
@@ -22,6 +26,35 @@ class SchedulePanel(host: MainActivity) : Panel(host) {
     private var titleEdit: EditText? = null
 
     private fun timeText(minutes: Int) = "%02d:%02d".format(minutes / 60, minutes % 60)
+
+    /**
+     * カレンダーアプリの「予定の追加」画面を、今の入力（タイトル・日付・時刻・終日）を引き継いで開く。
+     * 終日の予定は、Androidの決まりに従って「UTCの0時〜翌0時」で渡す。
+     * 保存先のカレンダーは、開いた先のアプリで選ぶ。保存後にこのアプリへ戻ると、一覧は自動で更新される。
+     */
+    private fun openCalendarEditor(title: String) {
+        val begin: Long
+        val end: Long
+        if (allDay) {
+            begin = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+            end = begin + 24L * 60 * 60 * 1000
+        } else {
+            val base = date.atStartOfDay(ZoneId.systemDefault())
+            begin = base.plusMinutes(startMinutes.toLong()).toInstant().toEpochMilli()
+            end = base.plusMinutes(endMinutes.toLong()).toInstant().toEpochMilli()
+        }
+        val intent = Intent(Intent.ACTION_INSERT)
+            .setData(CalendarContract.Events.CONTENT_URI)
+            .putExtra(CalendarContract.Events.TITLE, title)
+            .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, begin)
+            .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, end)
+            .putExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, allDay)
+        try {
+            host.startActivity(intent)
+        } catch (_: Exception) {
+            toast("カレンダーアプリの入力画面を開けませんでした")
+        }
+    }
 
     override fun render() {
         // ウィジェットのマスや「＋」から開かれて日付が変わったときは、入力の日付もそれに合わせる
@@ -152,6 +185,18 @@ class SchedulePanel(host: MainActivity) : Panel(host) {
                 }
             }
         })
+
+        // 場所・参加者・通知・繰り返しなどの詳細まで入れたいとき：入力済みのタイトルと日時を引き継いで、カレンダーアプリの入力画面を開く
+        container.addView(Button(host).apply {
+            text = "詳細を入力して登録（カレンダーアプリ）"
+            setOnClickListener { openCalendarEditor(title.text.toString().trim()) }
+        })
+        container.addView(label(
+            "場所・参加者・通知・繰り返しなどを入れたいときは、こちらから。ここで入力したタイトルと日時を引き継いで、" +
+                "カレンダーアプリの入力画面が開きます。そこで保存すれば、登録は1回で済みます。" +
+                "簡単な予定は、上の「予定を追加」で登録できます。",
+            12f, 4, 0xFF888888.toInt()
+        ))
         container.addView(label("追加した予定は、端末の同期設定に従ってGoogleカレンダーへ送られます。", 12f, 4, 0xFF888888.toInt()))
 
         // この日の予定（追加できたか、その日にほかに何があるかを確認できるように）
