@@ -21,7 +21,8 @@ class TodayPanel(host: MainActivity) : Panel(host) {
     }.also { it.layoutParams = LinearLayout.LayoutParams(dp(widthDp), LinearLayout.LayoutParams.WRAP_CONTENT) }
 
     private fun todoRows(items: List<TodoItem>) {
-        items.forEach { container.addView(TodoUi.row(host, it, true) { render() }) }
+        // 残り日数は、画面で見ている日を起点に数える（明日の画面なら、明日から見た残り日数）
+        items.forEach { container.addView(TodoUi.row(host, it, true, host.selectedDate) { render() }) }
     }
 
     override fun render() {

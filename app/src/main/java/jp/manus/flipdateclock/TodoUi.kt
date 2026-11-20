@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.widget.*
@@ -66,40 +67,62 @@ object TodoUi {
         CalendarWidget.refreshAll(activity)
     }
 
-    /** 終了日までの残りを「あと3日」「今日まで」「3日超過」で表す。 */
-    private fun remaining(end: LocalDate, today: LocalDate): String {
-        val d = ChronoUnit.DAYS.between(today, end)
+    /** 残り日数の起点の呼び名。今日を起点にしているときは「今日」、見ている別の日が起点のときは「この日」。 */
+    private fun baseName(base: LocalDate): String = if (base == LocalDate.now()) "今日" else "この日"
+
+    /** 終了日までの残りを、起点を文字で明示して表す：「今日から あと3日」「この日まで」「今日より3日超過」。 */
+    private fun remaining(end: LocalDate, base: LocalDate): String {
+        val who = baseName(base)
+        val d = ChronoUnit.DAYS.between(base, end)
         return when {
-            d == 0L -> "今日まで"
-            d > 0 -> "あと${d}日"
-            else -> "${-d}日超過"
+            d == 0L -> "${who}まで"
+            d > 0 -> "${who}から あと${d}日"
+            else -> "${who}より${-d}日超過"
         }
     }
 
-    /** 期限の種類ごとの表示。期限なしは null（何も表示しない）。 */
-    fun scheduleText(item: TodoItem, today: LocalDate): String? {
+    /**
+     * 期限の表示。上段が日付、下段が残り日数。期限なしは null（何も表示しない）。
+     * 残り日数は [base]（画面で見ている日。「ToDo」タブでは今日）を起点に数え、起点も文字で書く。
+     * 明日の画面で「あと1日」と出て、今日から1日後と取り違えることがないようにするため。
+     */
+    fun scheduleText(item: TodoItem, base: LocalDate): Pair<String, String>? {
         val end = item.end ?: return null
+        val who = baseName(base)
         return when (item.kind) {
             TodoItem.Kind.NONE -> null
             TodoItem.Kind.ON_DAY -> {
-                val d = ChronoUnit.DAYS.between(today, end)
-                dateLabel(end) + "　" + when {
-                    d == 0L -> "今日"
-                    d > 0 -> "あと${d}日"
-                    else -> "${-d}日超過"
+                val d = ChronoUnit.DAYS.between(base, end)
+                dateLabel(end) to when {
+                    d == 0L -> "${who}が当日"
+                    d > 0 -> "${who}から あと${d}日"
+                    else -> "${who}より${-d}日超過"
                 }
             }
-            TodoItem.Kind.UNTIL -> "${dateLabel(end)}まで　${remaining(end, today)}"
+            TodoItem.Kind.UNTIL -> "${dateLabel(end)}まで" to remaining(end, base)
             TodoItem.Kind.RANGE -> {
                 val start = item.start ?: end
-                val tail = if (today.isBefore(start)) "開始まで${ChronoUnit.DAYS.between(today, start)}日" else remaining(end, today)
-                "${dateLabel(start)}〜${dateLabel(end)}　$tail"
+                val tail = if (base.isBefore(start)) "${who}から 開始まであと${ChronoUnit.DAYS.between(base, start)}日" else remaining(end, base)
+                "${dateLabel(start)}〜${dateLabel(end)}" to tail
             }
         }
     }
 
-    /** ToDoの1行。チェックで完了を切り替え、本文をタップで編集する。 */
-    fun row(activity: Activity, item: TodoItem, showSchedule: Boolean, onChanged: () -> Unit): View {
+    /** 画面のテーマ（ライト・ダーク）に合わせた色を取り出す。 */
+    private fun themeColor(activity: Activity, attr: Int, fallback: Int): Int {
+        val value = TypedValue()
+        if (!activity.theme.resolveAttribute(attr, value, true)) return fallback
+        return try { if (value.resourceId != 0) activity.getColor(value.resourceId) else value.data } catch (_: Exception) { fallback }
+    }
+
+    /**
+     * ToDoの1行。チェックで完了を切り替え、本文をタップで編集する。
+     * [baseDate] は、残り日数の起点にする日（画面で見ている日）。指定しなければ今日。
+     */
+    fun row(
+        activity: Activity, item: TodoItem, showSchedule: Boolean,
+        baseDate: LocalDate = LocalDate.now(), onChanged: () -> Unit
+    ): View {
         val row = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -127,18 +150,23 @@ object TodoUi {
                 setTextColor(0xFF999999.toInt())
             }
         })
-        val today = LocalDate.now()
-        val schedule = if (showSchedule) scheduleText(item, today) else null
+        val schedule = if (showSchedule) scheduleText(item, baseDate) else null
         if (schedule != null) {
+            val secondary = themeColor(activity, android.R.attr.textColorSecondary, 0xFF888888.toInt())
+            body.addView(TextView(activity).apply {
+                textSize = 13f
+                text = schedule.first
+                setTextColor(secondary)
+            })
             body.addView(TextView(activity).apply {
                 textSize = 12f
-                text = schedule
+                text = schedule.second
                 val start = item.effectiveStart
                 setTextColor(
                     when {
-                        item.isOverdue(today) -> activity.getColor(R.color.widget_sun)
-                        start != null && start.isAfter(today) -> 0xFF999999.toInt() // まだ始まっていない
-                        else -> 0xFF666666.toInt()
+                        item.isOverdue(baseDate) -> activity.getColor(R.color.widget_sun)
+                        start != null && start.isAfter(baseDate) -> 0xFF999999.toInt() // まだ始まっていない
+                        else -> secondary
                     }
                 )
             })
