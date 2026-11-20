@@ -315,6 +315,89 @@ object CalendarRepository {
         return null
     }
 
+    /** 予定のタイトルだけを変える（繰り返しの予定は、すべての回に反映される）。成功したら true。 */
+    fun updateTitle(context: Context, eventId: Long, title: String): Boolean {
+        if (!hasWritePermission(context)) return false
+        val values = ContentValues().apply { put(CalendarContract.Events.TITLE, title) }
+        return try {
+            context.contentResolver.update(
+                ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId), values, null, null
+            ) > 0
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /**
+     * 繰り返しでない予定の、タイトルと日時を変える。成功したら true。
+     * 終日の予定は「UTCの0時〜（終了日の翌日の）0時」・タイムゾーン UTC で保存する（Androidの決まり）。
+     * [endDate] は、終日の予定では「最後の日（その日を含む）」を表す。
+     */
+    fun updateEvent(
+        context: Context, eventId: Long, title: String, allDay: Boolean,
+        startDate: LocalDate, startMinutes: Int, endDate: LocalDate, endMinutes: Int
+    ): Boolean {
+        if (!hasWritePermission(context)) return false
+        val values = ContentValues().apply {
+            put(CalendarContract.Events.TITLE, title)
+            if (allDay) {
+                put(CalendarContract.Events.DTSTART, startDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+                put(CalendarContract.Events.DTEND, endDate.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+                put(CalendarContract.Events.ALL_DAY, 1)
+                put(CalendarContract.Events.EVENT_TIMEZONE, "UTC")
+            } else {
+                val zone = ZoneId.systemDefault()
+                put(CalendarContract.Events.DTSTART,
+                    startDate.atStartOfDay(zone).plusMinutes(startMinutes.toLong()).toInstant().toEpochMilli())
+                put(CalendarContract.Events.DTEND,
+                    endDate.atStartOfDay(zone).plusMinutes(endMinutes.toLong()).toInstant().toEpochMilli())
+                put(CalendarContract.Events.ALL_DAY, 0)
+                put(CalendarContract.Events.EVENT_TIMEZONE, zone.id)
+            }
+        }
+        return try {
+            context.contentResolver.update(
+                ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId), values, null, null
+            ) > 0
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /**
+     * 予定を削除する（繰り返しの予定は、すべての回が消える）。成功したら true。
+     * 同期しているアカウントの予定は、端末の同期でGoogleカレンダー側からも削除される。
+     */
+    fun deleteEvent(context: Context, eventId: Long): Boolean {
+        if (!hasWritePermission(context)) return false
+        return try {
+            context.contentResolver.delete(
+                ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId), null, null
+            ) > 0
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /**
+     * 繰り返しの予定のうち、[beginMillis] から始まる1回分だけを取り消す。
+     * Androidの決まりに従い、「その回の元の開始時刻」と「取り消し」の印を持つ例外の予定を追加する。
+     */
+    fun deleteOccurrence(context: Context, eventId: Long, beginMillis: Long): Boolean {
+        if (!hasWritePermission(context)) return false
+        val values = ContentValues().apply {
+            put(CalendarContract.Events.ORIGINAL_INSTANCE_TIME, beginMillis)
+            put(CalendarContract.Events.STATUS, CalendarContract.Events.STATUS_CANCELED)
+        }
+        return try {
+            context.contentResolver.insert(
+                ContentUris.withAppendedId(CalendarContract.Events.CONTENT_EXCEPTION_URI, eventId), values
+            ) != null
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     /** 既にある予定の色を変える。[choice] が null なら、カレンダーの標準の色に戻す。 */
     fun setEventColor(context: Context, eventId: Long, choice: EventColor?): Boolean {
         if (!hasWritePermission(context)) return false

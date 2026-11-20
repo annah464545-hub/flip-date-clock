@@ -2,6 +2,8 @@ package jp.manus.flipdateclock
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
 import android.content.ContentUris
 import android.content.Intent
 import android.graphics.drawable.GradientDrawable
@@ -15,8 +17,10 @@ import android.text.util.Linkify
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import java.time.Instant
@@ -291,14 +295,195 @@ object CalendarUi {
         }
         row("カレンダー", calendarText)
 
-        val builder = AlertDialog.Builder(activity)
-            .setView(ScrollView(activity).apply { addView(box) })
-            .setPositiveButton("カレンダーアプリで開く（編集）") { _, _ -> openInCalendar(activity, e) }
-            .setNegativeButton("閉じる", null)
-        if (info != null && info.writable) {
-            builder.setNeutralButton("色を変更") { _, _ -> showColorDialog(activity, e, info, onChanged) }
+        // 操作ボタン（ダイアログ標準のボタンは3つまでなので、詳細の中に縦に並べる）
+        var shown: AlertDialog? = null
+        fun action(text: String, danger: Boolean = false, onClick: () -> Unit) {
+            box.addView(Button(activity).apply {
+                this.text = text
+                if (danger) setTextColor(activity.getColor(R.color.widget_sun))
+                setOnClickListener { shown?.dismiss(); onClick() }
+            })
         }
-        builder.show()
+        val recurring = !detail?.repeatRule.isNullOrBlank()
+        box.addView(TextView(activity).apply { setPadding(0, dp(activity, 16), 0, 0) })
+        if (info != null && info.writable) {
+            action("予定を編集（タイトル・日時）") { showEventEditor(activity, e, recurring, onChanged) }
+            action("色を変更") { showColorDialog(activity, e, info, onChanged) }
+        }
+        action("カレンダーアプリで開く（場所・説明などを編集）") { openInCalendar(activity, e) }
+        if (info != null && info.writable) {
+            action("この予定を削除", danger = true) { confirmDelete(activity, e, recurring, onChanged) }
+        }
+        val dialog = AlertDialog.Builder(activity)
+            .setView(ScrollView(activity).apply { addView(box) })
+            .setNegativeButton("閉じる", null)
+            .create()
+        shown = dialog
+        dialog.show()
+    }
+
+    private fun timeText(minutes: Int) = "%02d:%02d".format(minutes / 60, minutes % 60)
+
+    /**
+     * 予定のタイトルと日時を、アプリの中で修正するダイアログ。
+     * 開始・終了の日付と時刻、終日の切り替えができる（複数日にまたがる予定にも対応）。
+     * 繰り返しの予定は、日時を変えると影響が大きいので、タイトルだけ（すべての回に反映）にして、日時はカレンダーアプリへ案内する。
+     */
+    private fun showEventEditor(activity: Activity, e: CalEvent, recurring: Boolean, onChanged: () -> Unit) {
+        val zone = ZoneId.systemDefault()
+        var allDay = e.allDay
+        var startDate: LocalDate
+        var endDate: LocalDate // 終日のときは「最後の日（その日を含む）」
+        var startMin = 9 * 60
+        var endMin = 10 * 60
+        if (e.allDay) {
+            startDate = Instant.ofEpochMilli(e.begin).atZone(ZoneOffset.UTC).toLocalDate()
+            val endExclusive = Instant.ofEpochMilli(e.end).atZone(ZoneOffset.UTC).toLocalDate()
+            endDate = if (endExclusive.isAfter(startDate)) endExclusive.minusDays(1) else startDate
+        } else {
+            val begin = Instant.ofEpochMilli(e.begin).atZone(zone)
+            val end = Instant.ofEpochMilli(e.end).atZone(zone)
+            startDate = begin.toLocalDate()
+            startMin = begin.hour * 60 + begin.minute
+            endDate = end.toLocalDate()
+            endMin = end.hour * 60 + end.minute
+        }
+
+        val box = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(activity, 20), dp(activity, 12), dp(activity, 20), 0)
+        }
+        val titleEdit = EditText(activity).apply {
+            hint = "タイトル"
+            setSingleLine(true)
+            setText(e.title)
+            setSelection(text.length)
+        }
+        box.addView(titleEdit)
+
+        if (recurring) {
+            box.addView(TextView(activity).apply {
+                text = "繰り返しの予定です。タイトルの変更は、すべての回に反映されます。" +
+                    "日時を変えたいときは、詳細画面の「カレンダーアプリで開く」から編集してください。"
+                textSize = 12f
+                setTextColor(0xFF888888.toInt())
+                setPadding(0, dp(activity, 12), 0, 0)
+            })
+        } else {
+            val startDateButton = Button(activity)
+            val startTimeButton = Button(activity)
+            val endDateButton = Button(activity)
+            val endTimeButton = Button(activity)
+            fun refresh() {
+                startDateButton.text = TodoUi.dateLabel(startDate)
+                endDateButton.text = TodoUi.dateLabel(endDate)
+                startTimeButton.text = timeText(startMin)
+                endTimeButton.text = timeText(endMin)
+                val visibility = if (allDay) View.GONE else View.VISIBLE
+                startTimeButton.visibility = visibility
+                endTimeButton.visibility = visibility
+            }
+            refresh()
+
+            fun pickDate(current: LocalDate, onPicked: (LocalDate) -> Unit) {
+                DatePickerDialog(activity, { _, y, m, d -> onPicked(LocalDate.of(y, m + 1, d)); refresh() },
+                    current.year, current.monthValue - 1, current.dayOfMonth).show()
+            }
+            startDateButton.setOnClickListener {
+                pickDate(startDate) { startDate = it; if (endDate.isBefore(it)) endDate = it }
+            }
+            endDateButton.setOnClickListener {
+                pickDate(endDate) { endDate = it; if (startDate.isAfter(it)) startDate = it }
+            }
+            startTimeButton.setOnClickListener {
+                TimePickerDialog(activity, { _, h, m ->
+                    startMin = h * 60 + m
+                    // 同じ日の中で、終了が開始以前になってしまうときは、1時間後にそろえる
+                    if (startDate == endDate && endMin <= startMin) endMin = minOf(startMin + 60, 24 * 60 - 1)
+                    refresh()
+                }, startMin / 60, startMin % 60, true).show()
+            }
+            endTimeButton.setOnClickListener {
+                TimePickerDialog(activity, { _, h, m -> endMin = h * 60 + m; refresh() }, endMin / 60, endMin % 60, true).show()
+            }
+
+            box.addView(Switch(activity).apply {
+                text = "終日"
+                isChecked = allDay
+                setPadding(0, dp(activity, 12), 0, dp(activity, 4))
+                setOnCheckedChangeListener { _, checked -> allDay = checked; refresh() }
+            })
+            fun dateRow(label: String, dateButton: Button, timeButton: Button) = LinearLayout(activity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(TextView(activity).apply { text = label; textSize = 14f },
+                    LinearLayout.LayoutParams(dp(activity, 44), LinearLayout.LayoutParams.WRAP_CONTENT))
+                addView(dateButton, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                addView(timeButton, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            }
+            box.addView(dateRow("開始", startDateButton, startTimeButton))
+            box.addView(dateRow("終了", endDateButton, endTimeButton))
+        }
+
+        val dialog = AlertDialog.Builder(activity)
+            .setTitle("予定を編集")
+            .setView(ScrollView(activity).apply { addView(box) })
+            .setPositiveButton("保存", null) // 入力に誤りがあるときに閉じないよう、下で押したときの処理を付け替える
+            .setNegativeButton("キャンセル", null)
+            .create()
+        dialog.show()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val title = titleEdit.text.toString().trim()
+            if (title.isEmpty()) {
+                Toast.makeText(activity, "タイトルを入力してください", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            if (!recurring && !allDay && (endDate.isBefore(startDate) || (endDate == startDate && endMin <= startMin))) {
+                Toast.makeText(activity, "終了は開始より後にしてください", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val ok = if (recurring) {
+                CalendarRepository.updateTitle(activity, e.id, title)
+            } else {
+                CalendarRepository.updateEvent(activity, e.id, title, allDay, startDate, startMin, endDate, endMin)
+            }
+            Toast.makeText(activity, if (ok) "予定を保存しました" else "保存できませんでした", Toast.LENGTH_SHORT).show()
+            if (ok) {
+                dialog.dismiss()
+                CalendarWidget.refreshAll(activity)
+                onChanged()
+            }
+        }
+    }
+
+    /**
+     * 予定を削除する前の確認。繰り返しの予定は、「この回のみ」「すべての回」から選ばせる。
+     * 削除は取り消せないので、必ず確認を挟む。
+     */
+    private fun confirmDelete(activity: Activity, e: CalEvent, recurring: Boolean, onChanged: () -> Unit) {
+        fun finish(ok: Boolean) {
+            Toast.makeText(activity, if (ok) "予定を削除しました" else "削除できませんでした", Toast.LENGTH_SHORT).show()
+            if (ok) {
+                CalendarWidget.refreshAll(activity)
+                onChanged()
+            }
+        }
+        if (recurring) {
+            AlertDialog.Builder(activity)
+                .setTitle("繰り返しの予定を削除")
+                .setMessage("「${e.title}」は繰り返しの予定です。どの範囲を削除しますか？")
+                .setPositiveButton("この回のみ") { _, _ -> finish(CalendarRepository.deleteOccurrence(activity, e.id, e.begin)) }
+                .setNeutralButton("すべての回") { _, _ -> finish(CalendarRepository.deleteEvent(activity, e.id)) }
+                .setNegativeButton("キャンセル", null)
+                .show()
+        } else {
+            AlertDialog.Builder(activity)
+                .setTitle("予定を削除")
+                .setMessage("「${e.title}」を削除しますか？\n同期しているGoogleカレンダーからも消えます。")
+                .setPositiveButton("削除") { _, _ -> finish(CalendarRepository.deleteEvent(activity, e.id)) }
+                .setNegativeButton("キャンセル", null)
+                .show()
+        }
     }
 
     /** 既にある予定の色を選び直すダイアログ。選ぶとすぐに反映される。 */
