@@ -35,7 +35,7 @@ class KeepAliveService : Service() {
         )
         val notification = Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle("パタパタ日付時計")
+            .setContentTitle("パタパタ時計&カレンダー")
             .setContentText("時計を止めないために常駐しています")
             .setOngoing(true)
             .setContentIntent(open)

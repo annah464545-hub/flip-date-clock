@@ -39,7 +39,7 @@ object BackupManager {
     /** バックアップの文字列を検査して読み取る。形式が違えば、理由つきで IllegalArgumentException を投げる。 */
     fun parse(text: String): Parsed {
         val root = try { JSONObject(text) } catch (_: Exception) { throw IllegalArgumentException("バックアップファイルの形式ではありません。") }
-        if (root.optString("app") != APP) throw IllegalArgumentException("パタパタ日付時計のバックアップファイルではありません。")
+        if (root.optString("app") != APP) throw IllegalArgumentException("パタパタ時計&カレンダーのバックアップファイルではありません。")
         if (root.optInt("format", 0) > FORMAT) {
             throw IllegalArgumentException("より新しいバージョンのバックアップです。アプリを最新版に更新してから読み込んでください。")
         }
