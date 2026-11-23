@@ -29,12 +29,11 @@ class SettingsPanel(host: MainActivity) : Panel(host) {
         }
     }
 
-    /** 「バージョン 1.4.0（35）」の形式。取得できない場合は「バージョン 不明」。 */
+    /** 「バージョン 1.2.0」の形式。取得できない場合は「バージョン 不明」。 */
     @Suppress("DEPRECATION")
     private fun versionText(): String = try {
         val info = host.packageManager.getPackageInfo(host.packageName, 0)
-        val code = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
-        "バージョン ${info.versionName}（$code）"
+        "バージョン ${info.versionName}"
     } catch (_: Exception) {
         "バージョン 不明"
     }

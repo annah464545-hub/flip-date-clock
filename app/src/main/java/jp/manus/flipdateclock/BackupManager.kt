@@ -9,7 +9,7 @@ import java.time.OffsetDateTime
  * 予定はGoogleカレンダーに保管されているので、ここには含めない（新しい端末で同じGoogleアカウントを同期すれば戻る）。
  */
 object BackupManager {
-    /** 1: 期限が「due」1つだけ（〜1.4.0）／ 2: 開始日「start」と終了日「end」（ToDoの期限が4種類になった版）。 */
+    /** 1: 期限が「due」1つだけ（開発中の初期の形式）／ 2: 開始日「start」と終了日「end」（ToDoの期限が4種類になった形式。v1.2.0以降はこれ）。 */
     const val FORMAT = 2
     const val MAX_BYTES = 4 * 1024 * 1024
     private const val APP = "patapata-clock"
