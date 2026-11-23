@@ -16,7 +16,6 @@ internal object SeasonalEventData {
         SeasonalEvent("父の日", listOf(SeasonalRule.NthWeekday(6, 3, DayOfWeek.SUNDAY))),
         SeasonalEvent("夏至", listOf(SeasonalRule.SolarTerm(90, 0))),
         SeasonalEvent("七夕", listOf(SeasonalRule.Fixed(7, 7))),
-        SeasonalEvent("防災の日", listOf(SeasonalRule.Fixed(9, 1))),
         SeasonalEvent("ハロウィン", listOf(SeasonalRule.Fixed(10, 31))),
         SeasonalEvent("七五三", listOf(SeasonalRule.Fixed(11, 15))),
         SeasonalEvent("冬至", listOf(SeasonalRule.SolarTerm(270, 0))),
