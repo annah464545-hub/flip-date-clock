@@ -27,7 +27,11 @@ android {
         applicationId = "jp.manus.flipdateclock"
         minSdk = 26
         targetSdk = 34
+        // versionCode：Androidが、新旧の判定と、上書きインストールの可否に使う内部の番号。画面には出ない。
+        //   絶対に下げない（下げると、すでに入っている版に、上書きインストールできなくなる）。リリースごとに、必ず上げる。
+        //   公開済みのv1.1.0は32。v1.2.0は、開発中の版に上書きできるよう、47のままにしてある。
+        // versionName：画面（設定画面の最下部）とAPKのファイル名に出る、表示用の名前。
         versionCode = 47
-        versionName = "1.6.2"
+        versionName = "1.2.0"
     }
 }
