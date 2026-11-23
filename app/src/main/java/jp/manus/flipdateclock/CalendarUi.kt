@@ -37,9 +37,7 @@ object CalendarUi {
 
     fun dateLabel(date: LocalDate): String = "${date.year}年${date.monthValue}月${date.dayOfMonth}日（${weekday(date)}）"
 
-    fun holidayName(activity: Activity, date: LocalDate): String? =
-        HolidayRepository.nameFor(activity, "${date.year}/${date.monthValue}/${date.dayOfMonth}")
-            ?: JapaneseHolidays.nameFor(date)
+    fun holidayName(activity: Activity, date: LocalDate): String? = HolidayRepository.nameFor(activity, date)
 
     private fun dp(activity: Activity, value: Int) = (value * activity.resources.displayMetrics.density).toInt()
 

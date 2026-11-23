@@ -49,6 +49,10 @@ class TodayPanel(host: MainActivity) : Panel(host) {
         CalendarUi.holidayName(host, date)?.let {
             container.addView(label(it, 14f, 4, host.getColor(R.color.widget_sun)))
         }
+        val seasonal = SeasonalEvents.namesFor(date)
+        if (seasonal.isNotEmpty()) {
+            container.addView(label(seasonal.joinToString("・"), 14f, 2, host.getColor(R.color.widget_event_green)))
+        }
 
         // ---- 予定
         container.addView(label("予定", 16f, 20))

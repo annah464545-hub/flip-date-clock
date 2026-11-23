@@ -107,6 +107,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         resumed = true
+        HolidayRepository.refreshIfNeeded(this)
         panels[current].onShow()
         // 設定アプリで権限を変えて戻ってきたときなども、ウィジェットに反映する
         CalendarWidget.refreshAll(this)

@@ -113,8 +113,7 @@ open class FlipClockWidget : AppWidgetProvider() {
             }
             val dayText = SimpleDateFormat("EEE", Locale.US).format(now).uppercase(Locale.US)
             val today = now.toInstant().atZone(ZoneId.systemDefault()).toLocalDate()
-            val holiday = HolidayRepository.nameFor(context, SimpleDateFormat("yyyy/M/d", Locale.US).format(now))
-                ?: JapaneseHolidays.nameFor(today)
+            val holiday = HolidayRepository.nameFor(context, today)
             // 土曜=青、日曜・祝日=赤（祝日が土曜でも赤）
             val dayColor = context.getColor(
                 when {
@@ -341,114 +340,5 @@ open class FlipClockWidget : AppWidgetProvider() {
                 it.cancel()
             }
         }
-    }
-}
-
-internal object HolidayRepository {
-    private const val URL_CSV = "https://www8.cao.go.jp/chosei/shukujitsu/syukujitsu.csv"
-    private const val PREF = "holidays"
-    fun nameFor(context: Context, key: String): String? = context.getSharedPreferences(PREF, 0).getString(key, null)
-    fun refreshIfNeeded(context: Context) {
-        val prefs = context.getSharedPreferences(PREF, 0)
-        val last = prefs.getLong("fetched_at", 0L)
-        if (System.currentTimeMillis() - last < 24 * 60 * 60 * 1000L) return
-        Executors.newSingleThreadExecutor().execute {
-            var conn: HttpURLConnection? = null
-            try {
-                conn = (URL(URL_CSV).openConnection() as HttpURLConnection).apply { connectTimeout = 12000; readTimeout = 12000 }
-                val data = conn.inputStream.bufferedReader(java.nio.charset.Charset.forName("MS932")).readLines().drop(1)
-                val editor = context.getSharedPreferences(PREF, 0).edit().clear()
-                data.forEach { line ->
-                    val parts = line.split(',', limit = 2)
-                    if (parts.size == 2) {
-                        val date = parts[0].trim().replace('-', '/')
-                        val name = parts[1].trim().trim('"')
-                        if (date.isNotEmpty() && name.isNotEmpty()) editor.putString(date, name)
-                    }
-                }
-                editor.putLong("fetched_at", System.currentTimeMillis()).apply()
-                val manager = AppWidgetManager.getInstance(context)
-                FlipClockWidget.updateAll(context, manager, manager.getAppWidgetIds(ComponentName(context, FlipClockWidget::class.java)))
-            } catch (_: Exception) {
-                // Keep the last successfully cached official dataset when offline.
-            } finally { conn?.disconnect() }
-        }
-    }
-}
-
-/** 内閣府CSVが未取得（オフライン等）でも祝日を判定できるようにするための計算式。1980〜2099年向け。 */
-internal object JapaneseHolidays {
-    private fun nthMonday(y: Int, m: Int, n: Int): Int =
-        LocalDate.of(y, m, 1).with(java.time.temporal.TemporalAdjusters.dayOfWeekInMonth(n, java.time.DayOfWeek.MONDAY)).dayOfMonth
-    private fun shunbun(y: Int) = (20.8431 + 0.242194 * (y - 1980) - ((y - 1980) / 4)).toInt()
-    private fun shuubun(y: Int) = (23.2488 + 0.242194 * (y - 1980) - ((y - 1980) / 4)).toInt()
-
-    private fun baseName(d: LocalDate): String? {
-        val y = d.year; val m = d.monthValue; val day = d.dayOfMonth
-        if (y < 1980) return null
-        return when (m) {
-            1 -> when {
-                day == 1 -> "元日"
-                y >= 2000 && day == nthMonday(y, 1, 2) -> "成人の日"
-                y < 2000 && day == 15 -> "成人の日"
-                else -> null
-            }
-            2 -> when {
-                day == 11 -> "建国記念の日"
-                y >= 2020 && day == 23 -> "天皇誕生日"
-                else -> null
-            }
-            3 -> if (day == shunbun(y)) "春分の日" else null
-            4 -> if (day == 29) (if (y >= 2007) "昭和の日" else if (y >= 1989) "みどりの日" else "天皇誕生日") else null
-            5 -> when {
-                y == 2019 && day == 1 -> "休日（祝日扱い）"
-                day == 3 -> "憲法記念日"
-                y >= 2007 && day == 4 -> "みどりの日"
-                day == 5 -> "こどもの日"
-                else -> null
-            }
-            7 -> when {
-                y == 2020 -> if (day == 23) "海の日" else if (day == 24) "スポーツの日" else null
-                y == 2021 -> if (day == 22) "海の日" else if (day == 23) "スポーツの日" else null
-                y >= 2003 -> if (day == nthMonday(y, 7, 3)) "海の日" else null
-                else -> if (day == 20) "海の日" else null
-            }
-            8 -> when {
-                y == 2020 -> if (day == 10) "山の日" else null
-                y == 2021 -> if (day == 8) "山の日" else null
-                y >= 2016 -> if (day == 11) "山の日" else null
-                else -> null
-            }
-            9 -> when {
-                day == shuubun(y) -> "秋分の日"
-                y >= 2003 && day == nthMonday(y, 9, 3) -> "敬老の日"
-                y < 2003 && day == 15 -> "敬老の日"
-                else -> null
-            }
-            10 -> when {
-                y == 2019 && day == 22 -> "休日（祝日扱い）"
-                y == 2020 || y == 2021 -> null
-                y >= 2022 && day == nthMonday(y, 10, 2) -> "スポーツの日"
-                y in 2000..2019 && day == nthMonday(y, 10, 2) -> "体育の日"
-                y < 2000 && day == 10 -> "体育の日"
-                else -> null
-            }
-            11 -> when (day) { 3 -> "文化の日"; 23 -> "勤労感謝の日"; else -> null }
-            else -> null
-        }
-    }
-
-    fun nameFor(d: LocalDate): String? {
-        baseName(d)?.let { return it }
-        // 振替休日：祝日が日曜なら、その後の最初の「祝日でない日」
-        var p = d.minusDays(1)
-        while (baseName(p) != null) {
-            if (p.dayOfWeek == java.time.DayOfWeek.SUNDAY) return "休日（振替休日）"
-            p = p.minusDays(1)
-        }
-        // 国民の休日：前後を祝日にはさまれた平日
-        if (d.dayOfWeek != java.time.DayOfWeek.SUNDAY &&
-            baseName(d.minusDays(1)) != null && baseName(d.plusDays(1)) != null) return "休日（国民の休日）"
-        return null
     }
 }

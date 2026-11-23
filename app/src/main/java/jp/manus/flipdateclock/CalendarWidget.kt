@@ -80,6 +80,7 @@ class CalendarWidget : AppWidgetProvider() {
         private fun shiftMonth(context: Context, delta: Int) = setOffset(context, currentOffset(context) + delta)
 
         private fun update(context: Context, manager: AppWidgetManager, ids: IntArray) {
+            HolidayRepository.refreshIfNeeded(context) // 必要なときだけ、祝日データを取りにいく（時計を置いていなくても更新される）
             val views = try {
                 buildViews(context)
             } catch (_: Exception) {
@@ -156,9 +157,7 @@ class CalendarWidget : AppWidgetProvider() {
             return if ((0.299 * r + 0.587 * g + 0.114 * b) / 255.0 > 0.6) 0xFF111111.toInt() else 0xFFFFFFFF.toInt()
         }
 
-        private fun holidayName(context: Context, date: LocalDate): String? =
-            HolidayRepository.nameFor(context, "${date.year}/${date.monthValue}/${date.dayOfMonth}")
-                ?: JapaneseHolidays.nameFor(date)
+        private fun holidayName(context: Context, date: LocalDate): String? = HolidayRepository.nameFor(context, date)
 
         private fun buildViews(context: Context): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_calendar)
@@ -179,7 +178,8 @@ class CalendarWidget : AppWidgetProvider() {
             val sunTone = tone(R.color.widget_sun)
             val satTone = tone(R.color.widget_sat)
             val textTone = tone(R.color.widget_text)
-            val holidayBgTone = tone(R.color.widget_holiday_chip)
+            val eventGreenTone = tone(R.color.widget_event_green)
+            val noBackground = Tone(0x00000000, 0x00000000) // 背景なし（文字だけ）
             val neutralBgTone = tone(R.color.widget_neutral_chip)
             val neutralFgTone = tone(R.color.widget_neutral_chip_text)
             val ids = idsOf(context)
@@ -221,12 +221,11 @@ class CalendarWidget : AppWidgetProvider() {
                 views.putTextColor(day, if (inMonth) baseTone else Tone(dim(baseTone.light), dim(baseTone.night)), nightNow)
                 views.setOnClickPendingIntent(cell, openApp(context, MainActivity.TAB_TODAY, date, 100 + n))
 
-                // マスの中身：祝日名 → 予定 → ToDo の順に並べ、3行に収まらなければ最後を「+N」にする
+                // マスの中身：祝日名 → 季節行事 → 予定 → ToDo の順に並べ、3行に収まらなければ最後を「+N」にする
                 val chips = ArrayList<Chip>()
                 val dayEvents = events[date].orEmpty()
-                // Googleカレンダーの「日本の祝日」カレンダーを同期している場合は同じ名前の予定が入るので、重複して出さない
-                val holidayInEvents = holiday != null && dayEvents.any { it.title.contains(holiday) || holiday.contains(it.title) }
-                if (holiday != null && !holidayInEvents) chips.add(Chip(holiday, holidayBgTone, sunTone))
+                if (holiday != null) chips.add(Chip(holiday, noBackground, sunTone)) // 祝日：赤い文字、背景なし
+                SeasonalEvents.namesFor(date).forEach { chips.add(Chip(it, noBackground, eventGreenTone)) } // 季節行事：緑の文字、背景なし
                 dayEvents.forEach {
                     val fg = readableOn(it.color) // 予定の色は、ライト・ダークで共通
                     chips.add(Chip(it.title, Tone(it.color, it.color), Tone(fg, fg)))

@@ -12,7 +12,7 @@
     <color name="widget_cell_stroke">#FFE0E0E0</color>
     <color name="widget_cell_today">#FFEDEDED</color>
     <color name="widget_today_stroke">#FF333333</color>
-    <color name="widget_holiday_chip">#FFFDE7E9</color>
+    <color name="widget_event_green">#FF188038</color>
     <color name="widget_neutral_chip">#FFEFEFEF</color>
     <color name="widget_neutral_chip_text">#FF333333</color>
     <color name="widget_notice_bg">#FFFFF4D6</color>

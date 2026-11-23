@@ -3,7 +3,7 @@
 
 実際のウィジェットと同じ部品（グリフ画像・色・寸法）を使って、見た目をそのまま描く。
   ・時計 3種類：4×1 / 2×1（時刻のみ）/ 2×2（上：日付・曜日、下：時刻）
-  ・カレンダー 1種類：4×6（月間）
+  ・カレンダー 1種類：4×6（月間。祝日＝赤文字、季節行事＝緑文字、どちらも背景なし）
 ライト用は drawable-nodpi、ダーク用は drawable-night-nodpi に出力する（端末のモードに合わせて切り替わる）。
 
 色は res/values/colors.xml と res/values-night/colors.xml から読むので、色を変えたら再生成すればよい。
@@ -245,6 +245,7 @@ def render_calendar(th):
     start = first - timedelta(days=(first.weekday() + 1) % 7)  # 日曜始まり
     today = date(2026, 11, 20)
     holidays = {date(2026, 11, 3): "文化の日", date(2026, 11, 23): "勤労感謝の日"}
+    seasonal = {date(2026, 11, 15): ["七五三"]}  # 季節行事：緑の文字、背景なし
     # 見本の予定・ToDo（種類の見分けがつくように）
     chips = {
         date(2026, 11, 5): [("会議", (63, 81, 181, 255))],
@@ -275,7 +276,9 @@ def render_calendar(th):
         # 札（祝日 → 予定 → ToDo、最大3行）
         items = []
         if day in holidays:
-            items.append((holidays[day], th["widget_holiday_chip"], th["widget_sun"]))
+            items.append((holidays[day], None, th["widget_sun"]))  # 祝日：赤い文字、背景なし
+        for name in seasonal.get(day, []):
+            items.append((name, None, th["widget_event_green"]))  # 季節行事：緑の文字、背景なし
         for label, color in chips.get(day, []):
             if color is None:
                 items.append((label, th["widget_neutral_chip"], th["widget_neutral_chip_text"]))
@@ -285,7 +288,8 @@ def render_calendar(th):
         for label, bgc, fgc in items[:3]:
             chip_h = 11
             x0, x1 = cx + 1.5, cx + col_w - 1.5
-            d.rectangle([px(x0), px(y), px(x1) - 1, px(y + chip_h) - 1], fill=bgc)
+            if bgc is not None:
+                d.rectangle([px(x0), px(y), px(x1) - 1, px(y + chip_h) - 1], fill=bgc)
             tx = x0 + 2
             if label.startswith("☐ "):
                 box = 6

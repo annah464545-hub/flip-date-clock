@@ -67,6 +67,32 @@ object CalendarRepository {
     fun hasWritePermission(context: Context): Boolean =
         context.checkSelfPermission(Manifest.permission.WRITE_CALENDAR) == PackageManager.PERMISSION_GRANTED
 
+    /**
+     * 「日本の祝日」など、祝日のカレンダーの表示名。
+     * 祝日は、アプリ自身の祝日データ（確定したものだけ）で表示するので、これらのカレンダーの予定は、一覧に出さない。
+     */
+    private fun holidayCalendarNames(context: Context): Set<String> {
+        val names = HashSet<String>()
+        try {
+            context.contentResolver.query(
+                CalendarContract.Calendars.CONTENT_URI,
+                arrayOf(CalendarContract.Calendars.CALENDAR_DISPLAY_NAME, CalendarContract.Calendars.OWNER_ACCOUNT),
+                null, null, null
+            )?.use { c ->
+                while (c.moveToNext()) {
+                    val name = c.getString(0).orEmpty()
+                    val owner = c.getString(1).orEmpty()
+                    if (owner.contains("holiday@group.v.calendar.google.com", ignoreCase = true) ||
+                        name.contains("祝日") || name.contains("holiday", ignoreCase = true)
+                    ) names.add(name)
+                }
+            }
+        } catch (_: Exception) {
+            // 調べられなければ、何も除外しない
+        }
+        return names
+    }
+
     /** [from] 〜 [toExclusive] の手前までの予定を、日付ごとにまとめて返す。権限がない・失敗したときは空。 */
     fun eventsByDay(context: Context, from: LocalDate, toExclusive: LocalDate): Map<LocalDate, List<CalEvent>> {
         if (!hasReadPermission(context)) return emptyMap()
@@ -89,6 +115,7 @@ object CalendarRepository {
             CalendarContract.Instances.CALENDAR_DISPLAY_NAME
         )
         val result = HashMap<LocalDate, MutableList<CalEvent>>()
+        val hiddenCalendars = holidayCalendarNames(context)
         try {
             context.contentResolver.query(
                 uri, projection, "${CalendarContract.Instances.VISIBLE} = 1", null,
@@ -106,6 +133,7 @@ object CalendarRepository {
                         begin = begin, end = end, allDay = allDay, color = color,
                         calendarName = c.getString(7).orEmpty()
                     )
+                    if (event.calendarName in hiddenCalendars) continue // 祝日カレンダーの予定は出さない
                     val firstDay: LocalDate
                     val lastDay: LocalDate // この日を含む
                     if (allDay) {
