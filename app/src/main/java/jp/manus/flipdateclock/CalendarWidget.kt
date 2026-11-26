@@ -1,5 +1,6 @@
 package jp.manus.flipdateclock
 
+import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -13,6 +14,7 @@ import android.widget.RemoteViews
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneId
 
 /**
  * ライト用・ダーク用の色の組。ウィジェットの色は「更新した時点のモード」で決めると、あとで端末のモードを
@@ -30,8 +32,16 @@ private class Chip(val text: String, val bg: Tone, val fg: Tone)
  */
 class CalendarWidget : AppWidgetProvider() {
 
+    override fun onEnabled(context: Context) {
+        scheduleMidnight(context)
+    }
+
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         update(context, manager, ids)
+    }
+
+    override fun onDisabled(context: Context) {
+        cancelMidnight(context)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -39,6 +49,8 @@ class CalendarWidget : AppWidgetProvider() {
             ACTION_PREV -> { shiftMonth(context, -1); refreshAll(context) }
             ACTION_NEXT -> { shiftMonth(context, 1); refreshAll(context) }
             ACTION_TODAY -> { setOffset(context, 0); refreshAll(context) }
+            // 0時のアラーム：日付が変わったので、今日の強調を付け替え、表示を今月に戻す
+            ACTION_MIDNIGHT -> { setOffset(context, 0); refreshAll(context) }
             // 日付が変わったときは、表示を今月に戻す
             Intent.ACTION_DATE_CHANGED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> {
                 setOffset(context, 0); refreshAll(context)
@@ -54,6 +66,8 @@ class CalendarWidget : AppWidgetProvider() {
         private const val ACTION_PREV = "jp.manus.flipdateclock.CALENDAR_PREV"
         private const val ACTION_NEXT = "jp.manus.flipdateclock.CALENDAR_NEXT"
         private const val ACTION_TODAY = "jp.manus.flipdateclock.CALENDAR_TODAY"
+        private const val ACTION_MIDNIGHT = "jp.manus.flipdateclock.CALENDAR_MIDNIGHT"
+        private const val KEY_RENDERED_DAY = "rendered_epoch_day" // 最後に描いたときの「今日」
         private const val PREF = "calendar"
         private const val KEY_OFFSET = "month_offset"
         private const val SLOTS = 3
@@ -69,6 +83,50 @@ class CalendarWidget : AppWidgetProvider() {
             if (ids.isNotEmpty()) update(context, manager, ids)
         }
 
+        private fun midnightIntent(context: Context): PendingIntent =
+            PendingIntent.getBroadcast(
+                context, 9200, Intent(context, CalendarWidget::class.java).setAction(ACTION_MIDNIGHT),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
+        /**
+         * 次の0時（の2秒後）に、カレンダーを描き直すアラームを予約する。同じ予約は上書きされる。
+         * 30分ごとの定期更新や、日付変更の通知は、端末によっては届かないことがあるため、自前のアラームを持つ。
+         * 時計と同じく、正確なアラームを使い、使えない端末では、少し遅れてもよい通常のアラームにする。
+         */
+        fun scheduleMidnight(context: Context) {
+            val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            val triggerAt = LocalDate.now().plusDays(1).atStartOfDay(ZoneId.systemDefault()).plusSeconds(2).toInstant().toEpochMilli()
+            val intent = midnightIntent(context)
+            try {
+                val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarm.canScheduleExactAlarms()
+                if (canExact) alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, intent)
+                else alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, intent)
+            } catch (_: Exception) {
+                try { alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, intent) } catch (_: Exception) { }
+            }
+        }
+
+        private fun cancelMidnight(context: Context) {
+            val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            val intent = midnightIntent(context)
+            alarm.cancel(intent)
+            intent.cancel()
+        }
+
+        /**
+         * 「最後に描いた日」と「今日」が違えば、描き直す（表示は今月に戻す）。
+         * 時計が毎分の更新のたびに呼ぶ。0時のアラームが届かなかったときの、保険になる。
+         */
+        fun refreshIfDateChanged(context: Context) {
+            val prefs = context.getSharedPreferences(PREF, Context.MODE_PRIVATE)
+            if (prefs.getLong(KEY_RENDERED_DAY, -1L) == LocalDate.now().toEpochDay()) return
+            val manager = AppWidgetManager.getInstance(context)
+            if (manager.getAppWidgetIds(ComponentName(context, CalendarWidget::class.java)).isEmpty()) return
+            setOffset(context, 0)
+            refreshAll(context)
+        }
+
         private fun currentOffset(context: Context): Int =
             context.getSharedPreferences(PREF, Context.MODE_PRIVATE).getInt(KEY_OFFSET, 0)
 
@@ -80,6 +138,8 @@ class CalendarWidget : AppWidgetProvider() {
         private fun shiftMonth(context: Context, delta: Int) = setOffset(context, currentOffset(context) + delta)
 
         private fun update(context: Context, manager: AppWidgetManager, ids: IntArray) {
+            // 先に次の0時の更新を予約する（描画で例外が出ても、日付の切り替わりの更新が途切れないように）
+            scheduleMidnight(context)
             HolidayRepository.refreshIfNeeded(context) // 必要なときだけ、祝日データを取りにいく（時計を置いていなくても更新される）
             val views = try {
                 buildViews(context)
@@ -246,6 +306,7 @@ class CalendarWidget : AppWidgetProvider() {
                     }
                 }
             }
+            context.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putLong(KEY_RENDERED_DAY, today.toEpochDay()).apply()
             return views
         }
     }

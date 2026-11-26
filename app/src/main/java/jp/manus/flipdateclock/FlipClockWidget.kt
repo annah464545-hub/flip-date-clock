@@ -88,6 +88,8 @@ open class FlipClockWidget : AppWidgetProvider() {
             listOf(FlipClockWidget::class.java, DateOnlyWidget::class.java, SquareClockWidget::class.java)
                 .flatMap { manager.getAppWidgetIds(ComponentName(context, it)).toList() }.toIntArray()
         fun updateAll(context: Context, manager: AppWidgetManager, ids: IntArray) {
+            // カレンダーの「今日」の強調が古いまま残らないよう、日付が変わっていたら描き直す（失敗しても時計は止めない）
+            try { CalendarWidget.refreshIfDateChanged(context) } catch (_: Exception) { }
             // 分の境目の直前(0.15秒以内)に呼ばれたら、次の分として扱う（アラームが少し早く来ても前の分を描かない）
             val nowMillis = System.currentTimeMillis()
             val now = Date(if (60_000L - nowMillis % 60_000L <= 150L) nowMillis + 150L else nowMillis)
