@@ -132,8 +132,18 @@ class MainActivity : Activity() {
         resumed = true
         // Googleカレンダーの同期を促す（Museが入れた予定・タスクを早く反映するため）
         try {
-            val am = getSystemService(android.accounts.AccountManager::class.java)
-            am?.getAccountsByType("com.google")?.forEach { account ->
+            val accounts = HashSet<String>()
+            contentResolver.query(
+                android.provider.CalendarContract.Calendars.CONTENT_URI,
+                arrayOf(android.provider.CalendarContract.Calendars.ACCOUNT_NAME, android.provider.CalendarContract.Calendars.ACCOUNT_TYPE),
+                null, null, null
+            )?.use { c ->
+                while (c.moveToNext()) {
+                    if (c.getString(1) == "com.google") c.getString(0)?.let { accounts.add(it) }
+                }
+            }
+            accounts.forEach { name ->
+                val account = android.accounts.Account(name, "com.google")
                 android.content.ContentResolver.requestSync(
                     account, "com.android.calendar",
                     android.os.Bundle().apply {
