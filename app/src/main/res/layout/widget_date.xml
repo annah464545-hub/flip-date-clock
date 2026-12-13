@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='utf-8'?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:gravity="center" android:background="@color/widget_time_panel"><LinearLayout android:id="@+id/time_flipper" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:gravity="center" android:background="@color/widget_time_panel">
-        <FrameLayout android:layout_width="38dp" android:layout_height="match_parent">
+        <FrameLayout android:id="@+id/left_zone2" android:layout_width="38dp" android:layout_height="match_parent">
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
-                <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+                <FrameLayout android:id="@+id/left_zone" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
                     <ImageView android:id="@+id/time_digit_0_top" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/seg7_0_t" android:tint="@color/widget_text" android:scaleType="fitEnd" />
                     <ViewFlipper android:id="@+id/time_digit_0_ft" android:layout_width="match_parent" android:layout_height="match_parent" android:flipInterval="0" android:animateFirstView="false" android:outAnimation="@anim/widget_fold_out_s2_p0">
                         <ImageView android:id="@+id/time_digit_0_ft0" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/seg7_0_t" android:tint="@color/widget_text" android:scaleType="fitEnd" />
@@ -19,9 +19,9 @@
             </LinearLayout>
             <ImageView android:layout_width="match_parent" android:layout_height="1dp" android:layout_gravity="center_vertical" android:background="@color/widget_time_panel" />
         </FrameLayout>
-            <FrameLayout android:layout_width="38dp" android:layout_height="match_parent">
+            <FrameLayout android:id="@+id/right_zone2" android:layout_width="38dp" android:layout_height="match_parent">
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
-                <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+                <FrameLayout android:id="@+id/right_zone" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
                     <ImageView android:id="@+id/time_digit_1_top" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/seg7_0_t" android:tint="@color/widget_text" android:scaleType="fitEnd" />
                     <ViewFlipper android:id="@+id/time_digit_1_ft" android:layout_width="match_parent" android:layout_height="match_parent" android:flipInterval="0" android:animateFirstView="false" android:outAnimation="@anim/widget_fold_out_s2_p1">
                         <ImageView android:id="@+id/time_digit_1_ft0" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/seg7_0_t" android:tint="@color/widget_text" android:scaleType="fitEnd" />
