@@ -174,7 +174,14 @@ open class FlipClockWidget : AppWidgetProvider() {
                     views.setTextViewText(R.id.holiday_name, holiday.orEmpty())
                     views.setViewVisibility(R.id.holiday_name, if (holiday.isNullOrBlank()) android.view.View.GONE else android.view.View.VISIBLE)
                 }
-                val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                // 時計ウィジェットのタップで端末の時計アプリ（アラーム画面）を開く。日付だけのウィジェットは従来どおりアプリを開く
+                val open = if (dateOnly) {
+                    PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                } else {
+                    val alarms = Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    PendingIntent.getActivity(context, 1, alarms, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                }
                 views.setOnClickPendingIntent(if (dateOnly || squareLayout) R.id.widget_root else R.id.time_flipper, open)
                 manager.updateAppWidget(id, views)
             }
