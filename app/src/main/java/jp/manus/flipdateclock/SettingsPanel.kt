@@ -118,6 +118,13 @@ class SettingsPanel(host: MainActivity) : Panel(host) {
             .show()
     }
 
+    private fun refreshWidgets() {
+        val manager = AppWidgetManager.getInstance(host)
+        val ids = listOf(FlipClockWidget::class.java, DateOnlyWidget::class.java, SquareClockWidget::class.java)
+            .flatMap { manager.getAppWidgetIds(ComponentName(host, it)).toList() }.toIntArray()
+        FlipClockWidget.updateAll(host, manager, ids)
+    }
+
     override fun render() {
         container.removeAllViews()
         val prefs = host.getSharedPreferences("clock", Context.MODE_PRIVATE)
@@ -131,6 +138,10 @@ class SettingsPanel(host: MainActivity) : Panel(host) {
         val japanese = RadioButton(host).apply { id = 1002; text = "和暦（例：令和8年）" }
         era.addView(gregorian); era.addView(japanese)
         era.check(if (prefs.getBoolean("wareki", false)) 1002 else 1001)
+        era.setOnCheckedChangeListener { _, checkedId ->
+            prefs.edit().putBoolean("wareki", checkedId == 1002).apply()
+            refreshWidgets()
+        }
         root.addView(era)
         root.addView(label("祝日名は内閣府の公式CSVから取得します。", 14f, 8))
 
@@ -143,10 +154,7 @@ class SettingsPanel(host: MainActivity) : Panel(host) {
         squareOrder.check(if (prefs.getBoolean("square_date_first", true)) 1011 else 1012)
         squareOrder.setOnCheckedChangeListener { _, checkedId ->
             prefs.edit().putBoolean("square_date_first", checkedId == 1011).apply()
-            val manager = AppWidgetManager.getInstance(host)
-            val ids = listOf(FlipClockWidget::class.java, DateOnlyWidget::class.java, SquareClockWidget::class.java)
-                .flatMap { manager.getAppWidgetIds(ComponentName(host, it)).toList() }.toIntArray()
-            FlipClockWidget.updateAll(host, manager, ids)
+            refreshWidgets()
         }
         root.addView(squareOrder)
 
@@ -159,7 +167,10 @@ class SettingsPanel(host: MainActivity) : Panel(host) {
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) { speedLabel.text = speedLabels[value] }
                 override fun onStartTrackingTouch(bar: SeekBar) {}
-                override fun onStopTrackingTouch(bar: SeekBar) {}
+                override fun onStopTrackingTouch(bar: SeekBar) {
+                    prefs.edit().putInt("flip_speed", bar.progress).apply()
+                    refreshWidgets()
+                }
             })
         }
         speedLabel.text = speedLabels[speedBar.progress]
