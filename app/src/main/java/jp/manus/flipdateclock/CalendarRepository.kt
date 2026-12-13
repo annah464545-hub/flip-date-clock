@@ -134,6 +134,7 @@ object CalendarRepository {
                         calendarName = c.getString(7).orEmpty()
                     )
                     if (event.calendarName in hiddenCalendars) continue // 祝日カレンダーの予定は出さない
+                    if (event.title.startsWith("☐") || event.title.startsWith("☑")) continue // タスクはToDo側で出す
                     val firstDay: LocalDate
                     val lastDay: LocalDate // この日を含む
                     if (allDay) {
