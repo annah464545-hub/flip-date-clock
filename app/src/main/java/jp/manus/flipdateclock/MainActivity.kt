@@ -72,6 +72,9 @@ class MainActivity : Activity() {
         root.addView(content, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
 
+        if (intent.getBooleanExtra(EXTRA_OPEN_ALARMS, false)) {
+            openAlarms()
+        }
         if (savedInstanceState != null) {
             current = savedInstanceState.getInt(STATE_TAB, TAB_TODAY)
             selectedDate = LocalDate.ofEpochDay(savedInstanceState.getLong(STATE_DATE, selectedDate.toEpochDay()))
@@ -107,9 +110,6 @@ class MainActivity : Activity() {
     }
 
     private fun handleIntent(intent: Intent) {
-        if (intent.getBooleanExtra(EXTRA_OPEN_ALARMS, false)) {
-            openAlarms()
-        }
         current = intent.getIntExtra(EXTRA_TAB, TAB_TODAY).coerceIn(0, TAB_NAMES.size - 1)
         if (intent.hasExtra(EXTRA_EPOCH_DAY)) {
             selectedDate = LocalDate.ofEpochDay(intent.getLongExtra(EXTRA_EPOCH_DAY, selectedDate.toEpochDay()))
