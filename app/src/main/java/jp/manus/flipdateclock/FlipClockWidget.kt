@@ -181,7 +181,7 @@ open class FlipClockWidget : AppWidgetProvider() {
                     PendingIntent.getActivity(context, 2, alarms, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
                 }
                 val app = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                views.setOnClickPendingIntent(R.id.widget_root, if (squareLayout) open else app)
+                views.setOnClickPendingIntent(R.id.widget_root, app)
                 views.setOnClickPendingIntent(R.id.left_zone, open)
                 views.setOnClickPendingIntent(R.id.right_zone, app)
                 if (dateOnly) {
@@ -189,7 +189,7 @@ open class FlipClockWidget : AppWidgetProvider() {
                     views.setOnClickPendingIntent(R.id.right_zone2, app)
                 }
                 if (!dateOnly && !squareLayout) views.setOnClickPendingIntent(R.id.time_flipper, app)
-                if (squareLayout) views.setOnClickPendingIntent(R.id.time_flipper, open)
+                
                 manager.updateAppWidget(id, views)
             }
         }
