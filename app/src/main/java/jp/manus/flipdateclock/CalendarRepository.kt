@@ -118,7 +118,7 @@ object CalendarRepository {
         val hiddenCalendars = holidayCalendarNames(context)
         try {
             context.contentResolver.query(
-                uri, projection, "${CalendarContract.Instances.VISIBLE} = 1", null,
+                uri, projection, null, null,
                 "${CalendarContract.Instances.BEGIN} ASC"
             )?.use { c ->
                 while (c.moveToNext()) {
