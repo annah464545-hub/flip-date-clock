@@ -130,6 +130,20 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         resumed = true
+        // Googleカレンダーの同期を促す（Museが入れた予定・タスクを早く反映するため）
+        try {
+            val am = getSystemService(android.accounts.AccountManager::class.java)
+            am?.getAccountsByType("com.google")?.forEach { account ->
+                android.content.ContentResolver.requestSync(
+                    account, "com.android.calendar",
+                    android.os.Bundle().apply {
+                        putBoolean(android.content.ContentResolver.SYNC_EXTRAS_MANUAL, true)
+                        putBoolean(android.content.ContentResolver.SYNC_EXTRAS_EXPEDITED, true)
+                    }
+                )
+            }
+        } catch (_: Exception) {
+        }
         HolidayRepository.refreshIfNeeded(this)
         panels[current].onShow()
         // 設定アプリで権限を変えて戻ってきたときなども、ウィジェットに反映する
