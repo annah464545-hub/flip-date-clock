@@ -202,6 +202,27 @@ object CalendarRepository {
         return list.sortedWith(compareBy<WritableCalendar> { !it.isGoogle }.thenBy { !it.isPrimary }.thenBy { it.name })
     }
 
+    /**
+     * 選んだカレンダーを端末で「同期する・表示する」状態にする。
+     * 新しく作ったカレンダーは端末側で同期・表示がオフのことがあり、そのままだと
+     * 予定が端末に届かなかったり、Instances（予定一覧）に現れなかったりする。
+     */
+    fun ensureCalendarShown(context: Context, calendarId: Long) {
+        if (!hasWritePermission(context)) return
+        try {
+            val values = ContentValues().apply {
+                put(CalendarContract.Calendars.VISIBLE, 1)
+                put(CalendarContract.Calendars.SYNC_EVENTS, 1)
+            }
+            context.contentResolver.update(
+                ContentUris.withAppendedId(CalendarContract.Calendars.CONTENT_URI, calendarId),
+                values, null, null
+            )
+        } catch (_: Exception) {
+            // 変更できなくても、読み取り自体は従来どおり試みる
+        }
+    }
+
     /** 色を、書き込む値(ContentValues)に入れる。key があればそれを使い、なければ色そのものを入れる。 */
     private fun putColor(values: ContentValues, choice: EventColor) {
         if (choice.key != null) {

@@ -197,7 +197,7 @@ class SettingsPanel(host: MainActivity) : Panel(host) {
                 "・タスク用カレンダーで管理：Googleカレンダーの予定として保存します。機種変更しても同期で戻り、Museに管理を任せることもできます。\n\n" +
                 "【Museにタスクも予定も任せる手順】\n" +
                 "1. Googleカレンダーで「タスク」という名前のカレンダーを新しく作ります（同じアカウントで複数作れます）。\n" +
-                "2. 端末の設定で、そのGoogleアカウントのカレンダー同期をオンにします。\n" +
+                "2. 端末の設定で、そのGoogleアカウントのカレンダー同期をオンにします。あわせてGoogleカレンダーアプリの設定で「タスク」を開き、同期と表示がオンになっているか確認します（新しいカレンダーはオフのことがあります）。下の一覧に「タスク」が出ないときは、同期が届くまで少し待ってから設定画面を開き直してください。\n" +
                 "3. 下で「タスク用カレンダーで管理」を選び、カレンダーに「タスク」を選びます。\n" +
                 "4. 「Museと連動させる」をオンにします。\n" +
                 "5. MuseアプリでGoogleカレンダーを接続し、「タスク用カレンダーでタスクを管理して」と伝えます。\n" +
@@ -218,7 +218,10 @@ class SettingsPanel(host: MainActivity) : Panel(host) {
                 calendars.map { it.label }
             )
             val savedIndex = calendars.indexOfFirst { it.id == prefs.getLong("task_calendar_id", -1L) }
-            if (savedIndex >= 0) setSelection(savedIndex)
+            // 未選択のときは、先頭（メインのカレンダー）ではなく「タスク」を優先して選ぶ
+            val taskIndex = calendars.indexOfFirst { it.name == "タスク" }
+            val initialIndex = if (savedIndex >= 0) savedIndex else taskIndex
+            if (initialIndex >= 0) setSelection(initialIndex)
         }
         root.addView(label("タスクに使うカレンダー", 14f, 12))
         if (calendars.isEmpty()) {
@@ -250,7 +253,9 @@ class SettingsPanel(host: MainActivity) : Panel(host) {
             val calendarMode = checkedId == 1022
             val editor = prefs.edit().putInt("task_mode", if (calendarMode) 1 else 0)
             if (calendarMode && calendars.isNotEmpty()) {
-                editor.putLong("task_calendar_id", calendars[calendarSpinner.selectedItemPosition.coerceIn(0, calendars.size - 1)].id)
+                val chosen = calendars[calendarSpinner.selectedItemPosition.coerceIn(0, calendars.size - 1)]
+                editor.putLong("task_calendar_id", chosen.id)
+                CalendarRepository.ensureCalendarShown(host, chosen.id)
             }
             editor.apply()
             updateTaskControls()
@@ -260,6 +265,9 @@ class SettingsPanel(host: MainActivity) : Panel(host) {
             override fun onItemSelected(parent: AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
                 calendars.getOrNull(position)?.let {
                     prefs.edit().putLong("task_calendar_id", it.id).apply()
+                    if (taskMode.checkedRadioButtonId == 1022) {
+                        CalendarRepository.ensureCalendarShown(host, it.id)
+                    }
                 }
             }
             override fun onNothingSelected(parent: AdapterView<*>?) {}
