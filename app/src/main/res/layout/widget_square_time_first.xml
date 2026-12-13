@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
-<LinearLayout xmlns:ns0="http://schemas.android.com/apk/res/android" ns0:id="@+id/widget_root" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:orientation="vertical" ns0:gravity="center" ns0:background="@color/widget_time_panel"><LinearLayout android:id="@+id/left_zone" ns0:id="@+id/time_flipper" ns0:layout_width="match_parent" ns0:layout_height="0dp" ns0:orientation="horizontal" ns0:gravity="center" ns0:background="@color/widget_time_panel" ns0:layout_weight="1">
+<LinearLayout xmlns:ns0="http://schemas.android.com/apk/res/android" ns0:id="@+id/widget_root" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:orientation="vertical" ns0:gravity="center" ns0:background="@color/widget_time_panel"><LinearLayout ns0:id="@+id/time_flipper" ns0:layout_width="match_parent" ns0:layout_height="0dp" ns0:orientation="horizontal" ns0:gravity="center" ns0:background="@color/widget_time_panel" ns0:layout_weight="1">
         <FrameLayout ns0:layout_width="38dp" ns0:layout_height="match_parent">
-            <LinearLayout android:id="@+id/right_zone" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:orientation="vertical">
+            <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:orientation="vertical">
                 <FrameLayout ns0:layout_width="match_parent" ns0:layout_height="0dp" ns0:layout_weight="1">
                     <ImageView ns0:id="@+id/time_digit_0_top" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:src="@drawable/seg7_0_t" ns0:tint="@color/widget_text" ns0:scaleType="fitEnd" />
                     <ViewFlipper ns0:id="@+id/time_digit_0_ft" ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:flipInterval="0" ns0:animateFirstView="false" ns0:outAnimation="@anim/widget_fold_out_s2_p0">
