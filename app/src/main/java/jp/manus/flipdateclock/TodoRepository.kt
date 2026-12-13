@@ -87,6 +87,11 @@ object TodoRepository {
     private fun calendarIdOrNull(context: Context): Long? {
         val prefs = context.getSharedPreferences(SETTINGS_PREF, Context.MODE_PRIVATE)
         if (prefs.getInt("task_mode", 0) != 1) return null
+        // Muse連動時は「タスク」カレンダーを優先する（旧版でメインが保存されている場合の救済）
+        if (prefs.getBoolean("muse_link", false)) {
+            CalendarRepository.writableCalendars(context).firstOrNull { it.name == "タスク" }
+                ?.let { return it.id }
+        }
         val id = prefs.getLong("task_calendar_id", -1L)
         if (id < 0) return null
         if (!CalendarRepository.hasReadPermission(context) || !CalendarRepository.hasWritePermission(context)) return null
