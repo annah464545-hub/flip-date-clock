@@ -189,6 +189,14 @@ class SettingsPanel(host: MainActivity) : Panel(host) {
             })
         }
 
+        // ---- ウィジェットのタップ
+        root.addView(label("ウィジェットのタップ", 18f, 28))
+        root.addView(TextView(host).apply {
+            text = "時計ウィジェットの左半分をタップすると端末の時計アプリ（アラーム画面）、右半分をタップするとこのアプリ（予定）が開きます。"
+            textSize = 14f
+            setPadding(0, dp(8), 0, 0)
+        })
+
         // ---- タスク管理
         root.addView(label("タスク管理", 18f, 28))
         root.addView(label(
