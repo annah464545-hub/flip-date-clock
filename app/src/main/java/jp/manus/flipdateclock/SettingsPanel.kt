@@ -189,6 +189,72 @@ class SettingsPanel(host: MainActivity) : Panel(host) {
             })
         }
 
+        // ---- タスク管理
+        root.addView(label("タスク管理", 18f, 28))
+        val taskMode = RadioGroup(host).apply { orientation = RadioGroup.VERTICAL }
+        val taskLocal = RadioButton(host).apply { id = 1021; text = "アプリ内で独自管理（従来）" }
+        val taskCalendar = RadioButton(host).apply { id = 1022; text = "タスク用カレンダーで管理（Googleカレンダー連携）" }
+        taskMode.addView(taskLocal); taskMode.addView(taskCalendar)
+        taskMode.check(if (prefs.getInt("task_mode", 0) == 1) 1022 else 1021)
+        root.addView(taskMode)
+
+        val calendars = CalendarRepository.writableCalendars(host)
+        val calendarSpinner = Spinner(host).apply {
+            adapter = ArrayAdapter(
+                host, android.R.layout.simple_spinner_dropdown_item,
+                calendars.map { it.label }
+            )
+            val savedIndex = calendars.indexOfFirst { it.id == prefs.getLong("task_calendar_id", -1L) }
+            if (savedIndex >= 0) setSelection(savedIndex)
+        }
+        root.addView(label("タスクに使うカレンダー", 14f, 12))
+        if (calendars.isEmpty()) {
+            root.addView(label("書き込めるカレンダーが見つかりません。カレンダーへのアクセスを許可してください。", 12f))
+        } else {
+            root.addView(calendarSpinner)
+        }
+
+        val museLink = CheckBox(host).apply {
+            text = "Museと連動させる"
+            isChecked = prefs.getBoolean("muse_link", false)
+        }
+        root.addView(museLink)
+        root.addView(label(
+            "オンにすると、MuseがGoogleカレンダー経由でタスクを確認・追加できるようになります。" +
+                "実際の連動はGoogleカレンダーの同期経由です。Museが追加した「☐ タイトル」形式の予定もタスクとして表示されます。\n" +
+                "カレンダー方式では、タスクは選んだカレンダーの終日予定（「☐ タイトル」／完了は「☑ タイトル」）として保存されます。" +
+                "カレンダーの権限がない場合や未選択の場合は、自動的に独自管理に戻ります。",
+            12f
+        ))
+
+        fun updateTaskControls() {
+            val calendarMode = taskMode.checkedRadioButtonId == 1022
+            calendarSpinner.isEnabled = calendarMode
+            museLink.isEnabled = calendarMode
+        }
+        updateTaskControls()
+        taskMode.setOnCheckedChangeListener { _, checkedId ->
+            val calendarMode = checkedId == 1022
+            val editor = prefs.edit().putInt("task_mode", if (calendarMode) 1 else 0)
+            if (calendarMode && calendars.isNotEmpty()) {
+                editor.putLong("task_calendar_id", calendars[calendarSpinner.selectedItemPosition.coerceIn(0, calendars.size - 1)].id)
+            }
+            editor.apply()
+            updateTaskControls()
+            toast(if (calendarMode) "タスクをカレンダーで管理します" else "タスクをアプリ内で管理します")
+        }
+        calendarSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                calendars.getOrNull(position)?.let {
+                    prefs.edit().putLong("task_calendar_id", it.id).apply()
+                }
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
+        museLink.setOnCheckedChangeListener { _, checked ->
+            prefs.edit().putBoolean("muse_link", checked).apply()
+        }
+
         // ---- バックアップ（機種変更用）
         root.addView(label("バックアップ（機種変更用）", 18f, 28))
         root.addView(label(
