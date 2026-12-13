@@ -87,6 +87,9 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_ALARMS, false)) {
+            openAlarms()
+        }
         handleIntent(intent)
         select(current)
     }
