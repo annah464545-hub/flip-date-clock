@@ -136,7 +136,7 @@ open class FlipClockWidget : AppWidgetProvider() {
             val speed = prefs.getInt("flip_speed", 2).coerceIn(0, 4)
             val layoutId = if (speed == 2) R.layout.widget_clock
                 else context.resources.getIdentifier("widget_clock_s$speed", "layout", context.packageName)
-            ids.forEach { id ->
+            ids.forEach { id -> try {
                 val provider = manager.getAppWidgetInfo(id)?.provider?.className.orEmpty()
                 val squareLayout = provider.endsWith("SquareClockWidget")
                 val dateOnly = provider.endsWith("DateOnlyWidget")
@@ -191,7 +191,7 @@ open class FlipClockWidget : AppWidgetProvider() {
                 if (!dateOnly && !squareLayout) views.setOnClickPendingIntent(R.id.time_flipper, app)
                 
                 manager.updateAppWidget(id, views)
-            }
+            } catch (_: Exception) { } }
         }
         private fun idOf(context: Context, name: String): Int =
             context.resources.getIdentifier(name, "id", context.packageName)
