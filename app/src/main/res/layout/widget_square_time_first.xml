@@ -241,4 +241,4 @@
             <TextView ns0:id="@+id/holiday_name" ns0:layout_width="0dp" ns0:layout_height="match_parent" ns0:layout_weight="1" ns0:gravity="center_vertical" ns0:paddingStart="6dp" ns0:singleLine="true" ns0:ellipsize="end" ns0:textColor="@color/widget_accent" ns0:textSize="11sp" />
         </LinearLayout>
     </LinearLayout>
-    <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:orientation="horizontal"><View ns0:id="@+id/left_zone" ns0:layout_width="0dp" ns0:layout_height="match_parent" ns0:layout_weight="1"/><View ns0:id="@+id/right_zone" ns0:layout_width="0dp" ns0:layout_height="match_parent" ns0:layout_weight="1"/></LinearLayout></FrameLayout>
+    <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:orientation="horizontal"><LinearLayout ns0:id="@+id/left_zone" ns0:layout_width="0dp" ns0:layout_height="match_parent" ns0:layout_weight="1"></LinearLayout><LinearLayout ns0:id="@+id/right_zone" ns0:layout_width="0dp" ns0:layout_height="match_parent" ns0:layout_weight="1"></LinearLayout></LinearLayout></FrameLayout>

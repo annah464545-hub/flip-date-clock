@@ -241,4 +241,4 @@
             <ImageView ns0:layout_width="match_parent" ns0:layout_height="1dp" ns0:layout_gravity="center_vertical" ns0:background="@color/widget_time_panel" />
         </FrameLayout>
     </LinearLayout>
-<LinearLayout ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:orientation="horizontal"><View ns0:id="@+id/left_zone" ns0:layout_width="0dp" ns0:layout_height="match_parent" ns0:layout_weight="1"/><View ns0:id="@+id/right_zone" ns0:layout_width="0dp" ns0:layout_height="match_parent" ns0:layout_weight="1"/></LinearLayout></FrameLayout>
+<LinearLayout ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:orientation="horizontal"><LinearLayout ns0:id="@+id/left_zone" ns0:layout_width="0dp" ns0:layout_height="match_parent" ns0:layout_weight="1"></LinearLayout><LinearLayout ns0:id="@+id/right_zone" ns0:layout_width="0dp" ns0:layout_height="match_parent" ns0:layout_weight="1"></LinearLayout></LinearLayout></FrameLayout>
