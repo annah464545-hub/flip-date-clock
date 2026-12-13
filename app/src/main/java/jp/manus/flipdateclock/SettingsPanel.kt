@@ -191,6 +191,19 @@ class SettingsPanel(host: MainActivity) : Panel(host) {
 
         // ---- タスク管理
         root.addView(label("タスク管理", 18f, 28))
+        root.addView(label(
+            "タスク（ToDo）の保存先を選べます。\n" +
+                "・アプリ内で独自管理：このアプリの中だけに保存します。\n" +
+                "・タスク用カレンダーで管理：Googleカレンダーの予定として保存します。機種変更しても同期で戻り、Museに管理を任せることもできます。\n\n" +
+                "【Museにタスクも予定も任せる手順】\n" +
+                "1. Googleカレンダーで「タスク」という名前のカレンダーを新しく作ります（同じアカウントで複数作れます）。\n" +
+                "2. 端末の設定で、そのGoogleアカウントのカレンダー同期をオンにします。\n" +
+                "3. 下で「タスク用カレンダーで管理」を選び、カレンダーに「タスク」を選びます。\n" +
+                "4. 「Museと連動させる」をオンにします。\n" +
+                "5. MuseアプリでGoogleカレンダーを接続し、「タスク用カレンダーでタスクを管理して」と伝えます。\n" +
+                "あとはMuseに「明日○○の予定を入れて」「タスクを追加して」と頼むだけで、予定もタスクも管理してもらえます。内容はこのアプリの「スケジュール」「ToDo」タブとウィジェットで確認できます。",
+            13f
+        ))
         val taskMode = RadioGroup(host).apply { orientation = RadioGroup.VERTICAL }
         val taskLocal = RadioButton(host).apply { id = 1021; text = "アプリ内で独自管理（従来）" }
         val taskCalendar = RadioButton(host).apply { id = 1022; text = "タスク用カレンダーで管理（Googleカレンダー連携）" }
