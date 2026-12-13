@@ -218,9 +218,11 @@ class SettingsPanel(host: MainActivity) : Panel(host) {
                 calendars.map { it.label }
             )
             val savedIndex = calendars.indexOfFirst { it.id == prefs.getLong("task_calendar_id", -1L) }
-            // 未選択のときは、先頭（メインのカレンダー）ではなく「タスク」を優先して選ぶ
+            // Muse連動オンのときは、旧版で保存されたメインではなく「タスク」を優先して選ぶ。
+            // 未選択のときも、先頭（メインのカレンダー）ではなく「タスク」を優先する。
             val taskIndex = calendars.indexOfFirst { it.name == "タスク" }
-            val initialIndex = if (savedIndex >= 0) savedIndex else taskIndex
+            val initialIndex = if (prefs.getBoolean("muse_link", false) && taskIndex >= 0) taskIndex
+                else if (savedIndex >= 0) savedIndex else taskIndex
             if (initialIndex >= 0) setSelection(initialIndex)
         }
         root.addView(label("タスクに使うカレンダー", 14f, 12))
@@ -274,6 +276,15 @@ class SettingsPanel(host: MainActivity) : Panel(host) {
         }
         museLink.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean("muse_link", checked).apply()
+            if (checked) {
+                // 連動をオンにした時点で「タスク」を保存先にそろえ、同期・表示もオンにする
+                val taskIndex = calendars.indexOfFirst { it.name == "タスク" }
+                if (taskIndex >= 0) {
+                    calendarSpinner.setSelection(taskIndex)
+                    prefs.edit().putLong("task_calendar_id", calendars[taskIndex].id).apply()
+                    CalendarRepository.ensureCalendarShown(host, calendars[taskIndex].id)
+                }
+            }
         }
 
         // ---- バックアップ（機種変更用）

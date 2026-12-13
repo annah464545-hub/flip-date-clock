@@ -90,7 +90,15 @@ object TodoRepository {
         // Muse連動時は「タスク」カレンダーを優先する（旧版でメインが保存されている場合の救済）
         if (prefs.getBoolean("muse_link", false)) {
             CalendarRepository.writableCalendars(context).firstOrNull { it.name == "タスク" }
-                ?.let { return it.id }
+                ?.let { task ->
+                    // 設定で選び直さなくても、同期・表示をオンにしてMuse側のタスクが端末に届くようにする。
+                    // あわせて保存先も「タスク」にそろえ、設定画面の表示と実際の読み書き先を一致させる。
+                    CalendarRepository.ensureCalendarShown(context, task.id)
+                    if (prefs.getLong("task_calendar_id", -1L) != task.id) {
+                        prefs.edit().putLong("task_calendar_id", task.id).apply()
+                    }
+                    return task.id
+                }
         }
         val id = prefs.getLong("task_calendar_id", -1L)
         if (id < 0) return null
