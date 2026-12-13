@@ -89,7 +89,27 @@ class MainActivity : Activity() {
     }
 
     /** ウィジェットなどからの呼び出しで、開くタブと日付を決める。指定がなければ「本日の確認」。 */
+    /** 端末の時計アプリのアラーム画面を開く。開けない端末では時計アプリ自体を開く。 */
+    private fun openAlarms() {
+        val candidates = listOf(
+            Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS),
+            Intent(android.provider.AlarmClock.ACTION_SET_ALARM),
+            Intent(Intent.ACTION_MAIN).addCategory("android.intent.category.APP_CLOCK")
+        )
+        for (candidate in candidates) {
+            try {
+                startActivity(candidate.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return
+            } catch (e: Exception) {
+                // 次の候補を試す
+            }
+        }
+    }
+
     private fun handleIntent(intent: Intent) {
+        if (intent.getBooleanExtra(EXTRA_OPEN_ALARMS, false)) {
+            openAlarms()
+        }
         current = intent.getIntExtra(EXTRA_TAB, TAB_TODAY).coerceIn(0, TAB_NAMES.size - 1)
         if (intent.hasExtra(EXTRA_EPOCH_DAY)) {
             selectedDate = LocalDate.ofEpochDay(intent.getLongExtra(EXTRA_EPOCH_DAY, selectedDate.toEpochDay()))
@@ -154,6 +174,7 @@ class MainActivity : Activity() {
     }
 
     companion object {
+        const val EXTRA_OPEN_ALARMS = "open_alarms"
         const val TAB_SCHEDULE = 0
         const val TAB_TODO = 1
         const val TAB_TODAY = 2
