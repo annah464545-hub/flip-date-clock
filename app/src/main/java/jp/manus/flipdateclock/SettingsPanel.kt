@@ -141,6 +141,13 @@ class SettingsPanel(host: MainActivity) : Panel(host) {
         val timeFirst = RadioButton(host).apply { id = 1012; text = "上：時刻 ／ 下：日付・曜日" }
         squareOrder.addView(dateFirst); squareOrder.addView(timeFirst)
         squareOrder.check(if (prefs.getBoolean("square_date_first", true)) 1011 else 1012)
+        squareOrder.setOnCheckedChangeListener { _, checkedId ->
+            prefs.edit().putBoolean("square_date_first", checkedId == 1011).apply()
+            val manager = AppWidgetManager.getInstance(host)
+            val ids = listOf(FlipClockWidget::class.java, DateOnlyWidget::class.java, SquareClockWidget::class.java)
+                .flatMap { manager.getAppWidgetIds(ComponentName(host, it)).toList() }.toIntArray()
+            FlipClockWidget.updateAll(host, manager, ids)
+        }
         root.addView(squareOrder)
 
         // ---- めくる速さ
