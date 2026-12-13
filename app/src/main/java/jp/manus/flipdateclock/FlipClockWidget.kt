@@ -147,7 +147,7 @@ open class FlipClockWidget : AppWidgetProvider() {
                     else -> layoutId
                 }
                 val views = RemoteViews(context.packageName, chosenLayout)
-                val state = context.getSharedPreferences("widget_state_$id", Context.MODE_PRIVATE)
+                val state = context.getSharedPreferences("widget_state_${id}_$chosenLayout", Context.MODE_PRIVATE)
                 if (!dateOnly) {
                     views.setImageViewResource(R.id.era_prefix, glyph14Resource(eraPrefix.first()))
                     setSegmentNodes(views, eraPrefix.first(), eraNodeIds)
