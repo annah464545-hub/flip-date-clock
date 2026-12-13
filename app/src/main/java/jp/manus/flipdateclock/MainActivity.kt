@@ -100,7 +100,10 @@ class MainActivity : Activity() {
         val candidates = listOf(
             Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS),
             Intent(android.provider.AlarmClock.ACTION_SET_ALARM),
-            Intent(Intent.ACTION_MAIN).addCategory("android.intent.category.APP_CLOCK")
+            Intent(Intent.ACTION_MAIN).addCategory("android.intent.category.APP_CLOCK"),
+            Intent(Intent.ACTION_MAIN).setPackage("com.android.deskclock"),
+            Intent(Intent.ACTION_MAIN).setPackage("com.google.android.deskclock"),
+            Intent(Intent.ACTION_MAIN).setPackage("com.miui.clock")
         )
         for (candidate in candidates) {
             try {
