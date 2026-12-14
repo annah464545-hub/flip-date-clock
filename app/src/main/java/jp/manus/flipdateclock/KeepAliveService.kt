@@ -47,7 +47,6 @@ class KeepAliveService : Service() {
             startForeground(NOTIFICATION_ID, notification)
         }
         val filter = IntentFilter().apply {
-            addAction(Intent.ACTION_TIME_TICK)
             addAction(Intent.ACTION_TIME_CHANGED)
             addAction(Intent.ACTION_TIMEZONE_CHANGED)
             addAction(Intent.ACTION_DATE_CHANGED)
