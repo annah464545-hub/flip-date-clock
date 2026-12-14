@@ -135,14 +135,10 @@ open class FlipClockWidget : AppWidgetProvider() {
             )
             // めくる速さ（設定画面）：速さごとに別のレイアウト（アニメーション時間が違う）を使う
             // ウィジェットの色テーマ（背景色, 文字色）。羽根の背景もこの背景色で塗る
-            val themes = arrayOf(
-                intArrayOf(0xFF000000.toInt(), 0xFFFFFFFF.toInt()),
-                intArrayOf(0xFFFFFFFF.toInt(), 0xFF111111.toInt()),
-                intArrayOf(0xFF0D2B5C.toInt(), 0xFFFFFFFF.toInt()),
-                intArrayOf(0xFF0B3D2E.toInt(), 0xFFFFFFFF.toInt()),
-                intArrayOf(0xFF5C0D1A.toInt(), 0xFFFFFFFF.toInt())
-            )
-            val theme = themes[prefs.getInt("widget_theme", 0).coerceIn(0, themes.size - 1)]
+            val palette = intArrayOf(0xFF000000.toInt(),0xFFFFFFFF.toInt(),0xFF0D2B5C.toInt(),0xFF0B3D2E.toInt(),0xFF5C0D1A.toInt(),0xFF5C3A0D.toInt(),0xFF3A0D5C.toInt(),0xFFD6336C.toInt(),0xFF4DB8E8.toInt(),0xFF7AC74F.toInt(),0xFFF2C500.toInt(),0xFF808080.toInt(),0xFFD32F2F.toInt(),0xFF1565C0.toInt())
+            fun colorPref(key:String, def:Int)=palette[prefs.getInt(key,def).coerceIn(0,palette.size-1)]
+            val timeText=colorPref("color_time_text",1); val dateText=colorPref("color_date_text",1); val weekdayText=colorPref("color_weekday_text",1)
+            val timeBg=colorPref("color_time_bg",2); val dateBg=colorPref("color_date_bg",2)
             val speed = prefs.getInt("flip_speed", 2).coerceIn(0, 4)
             val layoutId = if (speed == 2) R.layout.widget_clock
                 else context.resources.getIdentifier("widget_clock_s$speed", "layout", context.packageName)
@@ -173,12 +169,12 @@ open class FlipClockWidget : AppWidgetProvider() {
                 if (!dateOnly) {
                     dateDigits.forEachIndexed { index, char ->
                         val digit = char.digitToIntOrNull() ?: 0
-                        if (setFlippingDigit(context, views, state, "date_$index", "date_digit_$index", digit, theme[0])) flippedPrefixes.add("date_digit_$index")
+                        if (setFlippingDigit(context, views, state, "date_$index", "date_digit_$index", digit, dateBg)) flippedPrefixes.add("date_digit_$index")
                     }
                 }
                 timeDigits.forEachIndexed { index, char ->
                     val digit = char.digitToIntOrNull() ?: 0
-                    if (setFlippingDigit(context, views, state, "time_$index", "time_digit_$index", digit, theme[0])) flippedPrefixes.add("time_digit_$index")
+                    if (setFlippingDigit(context, views, state, "time_$index", "time_digit_$index", digit, timeBg)) flippedPrefixes.add("time_digit_$index")
                 }
                 if (!dateOnly) {
                     dayText.forEachIndexed { index, character ->
@@ -209,27 +205,34 @@ open class FlipClockWidget : AppWidgetProvider() {
                 if (!dateOnly && !squareLayout) views.setOnClickPendingIntent(R.id.time_flipper, app)
                 
                 // ウィジェットの色テーマ（定義は上）
-                views.setInt(R.id.widget_root, "setBackgroundColor", theme[0])
+                views.setInt(R.id.widget_root, "setBackgroundColor", dateBg)
+                views.setInt(R.id.time_flipper, "setBackgroundColor", timeBg)
                 // 日付は6桁（年月日）ある。パネルの背景はレイアウト側で透明にしてあり、
                 // めくる羽根（ft0/fb0/fb1）だけテーマ色で塗って裏側を隠す。
-                for (prefix in listOf("date_digit_0","date_digit_1","date_digit_2","date_digit_3","date_digit_4","date_digit_5","time_digit_0","time_digit_1","time_digit_2","time_digit_3")) {
+                for (prefix in listOf("date_digit_0","date_digit_1","date_digit_2","date_digit_3","date_digit_4","date_digit_5")) {
                     for (suffix in listOf("top","bot","ft0","ft1","fb0","fb1")) {
                         val vid = idOf(context, "${prefix}_$suffix")
-                        if (vid != 0) views.setInt(vid, "setColorFilter", theme[1])
+                        if (vid != 0) views.setInt(vid, "setColorFilter", dateText)
+                    }
+                }
+                for (prefix in listOf("time_digit_0","time_digit_1","time_digit_2","time_digit_3")) {
+                    for (suffix in listOf("top","bot","ft0","ft1","fb0","fb1")) {
+                        val vid = idOf(context, "${prefix}_$suffix")
+                        if (vid != 0) views.setInt(vid, "setColorFilter", timeText)
                     }
                 }
                 if (!dateOnly) {
-                    views.setTextColor(R.id.holiday_name, theme[1])
+                    views.setTextColor(R.id.holiday_name, dateText)
                     // 元号・曜日もテーマの文字色に合わせる（土曜の青・日曜/祝日の赤はそのまま）
                     val eraId = idOf(context, "era_prefix")
-                    if (eraId != 0) views.setInt(eraId, "setColorFilter", theme[1])
-                    eraNodeIds.forEach { views.setInt(it, "setColorFilter", theme[1]) }
+                    if (eraId != 0) views.setInt(eraId, "setColorFilter", dateText)
+                    eraNodeIds.forEach { views.setInt(it, "setColorFilter", dateText) }
                     val weekdayPlain = holiday == null &&
                         today.dayOfWeek != java.time.DayOfWeek.SATURDAY &&
                         today.dayOfWeek != java.time.DayOfWeek.SUNDAY
                     if (weekdayPlain) {
-                        dayTextIds.forEach { views.setInt(it, "setColorFilter", theme[1]) }
-                        dayNodeIds.forEach { nodes -> nodes.forEach { views.setInt(it, "setColorFilter", theme[1]) } }
+                        dayTextIds.forEach { views.setInt(it, "setColorFilter", weekdayText) }
+                        dayNodeIds.forEach { nodes -> nodes.forEach { views.setInt(it, "setColorFilter", weekdayText) } }
                     }
                 }
                 manager.updateAppWidget(id, views)

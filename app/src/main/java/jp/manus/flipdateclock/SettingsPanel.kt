@@ -209,16 +209,33 @@ class SettingsPanel(host: MainActivity) : Panel(host) {
 
         // ---- ウィジェットの色
         root.addView(label("ウィジェットの色", 18f, 28))
-        val themeGroup = RadioGroup(host).apply { orientation = RadioGroup.VERTICAL }
-        listOf("黒地に白", "白地に黒", "紺地に白", "深緑地に白", "えんじ地に白").forEachIndexed { index, name ->
-            themeGroup.addView(RadioButton(host).apply { id = 1031 + index; text = name })
+        val colorNames = listOf("黒","白","紺","深緑","えんじ","茶","紫","ピンク","水色","黄緑","黄色","灰色","赤","青")
+        fun colorSpinner(title: String, key: String, def: Int, excludeRedBlue: Boolean, conflictKey: String?) {
+            root.addView(label(title, 15f, 12))
+            val indices = colorNames.indices.filter { !(excludeRedBlue && it >= 12) }
+            val spinner = Spinner(host)
+            spinner.adapter = ArrayAdapter(host, android.R.layout.simple_spinner_dropdown_item, indices.map { colorNames[it] })
+            spinner.setSelection(indices.indexOf(prefs.getInt(key, def)).coerceAtLeast(0))
+            spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                    val chosen = indices[position]
+                    if (conflictKey != null && prefs.getInt(conflictKey, -1) == chosen) {
+                        toast("文字色と同じ色は地色に指定できません")
+                        spinner.setSelection(indices.indexOf(prefs.getInt(key, def)).coerceAtLeast(0))
+                        return
+                    }
+                    prefs.edit().putInt(key, chosen).apply()
+                    refreshWidgets()
+                }
+                override fun onNothingSelected(parent: AdapterView<*>?) {}
+            }
+            root.addView(spinner)
         }
-        themeGroup.check(1031 + prefs.getInt("widget_theme", 0).coerceIn(0, 4))
-        themeGroup.setOnCheckedChangeListener { _, checkedId ->
-            prefs.edit().putInt("widget_theme", checkedId - 1031).apply()
-            refreshWidgets()
-        }
-        root.addView(themeGroup)
+        colorSpinner("時計の文字色", "color_time_text", 1, false, null)
+        colorSpinner("日付の文字色", "color_date_text", 1, false, null)
+        colorSpinner("平日の曜日の文字色", "color_weekday_text", 1, false, null)
+        colorSpinner("時計の地色", "color_time_bg", 2, false, "color_time_text")
+        colorSpinner("日付の地色（赤・青は選べません）", "color_date_bg", 2, true, "color_date_text")
 
         // ---- ウィジェットのタップ
         root.addView(label("ウィジェットのタップ", 18f, 28))
