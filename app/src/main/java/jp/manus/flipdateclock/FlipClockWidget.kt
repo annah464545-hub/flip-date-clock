@@ -214,10 +214,6 @@ open class FlipClockWidget : AppWidgetProvider() {
                         val vid = idOf(context, "${prefix}_$suffix")
                         if (vid != 0) views.setInt(vid, "setColorFilter", theme[1])
                     }
-                    for (suffix in listOf("ft0","fb0")) {
-                        val vid = idOf(context, "${prefix}_$suffix")
-                        if (vid != 0) views.setInt(vid, "setBackgroundColor", theme[0])
-                    }
                 }
                 if (!dateOnly) {
                     views.setTextColor(R.id.holiday_name, theme[1])
