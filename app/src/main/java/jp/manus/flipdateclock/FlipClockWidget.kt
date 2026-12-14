@@ -272,7 +272,7 @@ open class FlipClockWidget : AppWidgetProvider() {
             prefix: String,
             digit: Int,
             panel: Int
-        ) {
+        ): Boolean {
             val storedValue = if (state.contains("${key}_value")) state.getInt("${key}_value", -1) else -1
             val nowMs = SystemClock.elapsedRealtime()
             val flippedAt = state.getLong("${key}_at", -1_000_000L)
