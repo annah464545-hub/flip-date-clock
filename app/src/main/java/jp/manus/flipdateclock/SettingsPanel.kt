@@ -303,6 +303,23 @@ class SettingsPanel(host: MainActivity) : Panel(host) {
         museLink.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean("muse_link", checked).apply()
             if (checked) {
+                val museInstalled = try {
+                    host.packageManager.getPackageInfo("com.facebook.aura", 0); true
+                } catch (_: Exception) { false }
+                if (!museInstalled) {
+                    AlertDialog.Builder(host)
+                        .setTitle("Museアプリが必要です")
+                        .setMessage("Museと連動するには、Museアプリのインストールと、MuseでのGoogleカレンダー接続が必要です。")
+                        .setPositiveButton("Playストアで見る") { _, _ ->
+                            try {
+                                host.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.facebook.aura")))
+                            } catch (_: Exception) {
+                                host.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=com.facebook.aura")))
+                            }
+                        }
+                        .setNegativeButton("閉じる", null)
+                        .show()
+                }
                 // 連動をオンにした時点で「タスク」を保存先にそろえ、同期・表示もオンにする
                 val taskIndex = calendars.indexOfFirst { it.name == "タスク" }
                 if (taskIndex >= 0) {
