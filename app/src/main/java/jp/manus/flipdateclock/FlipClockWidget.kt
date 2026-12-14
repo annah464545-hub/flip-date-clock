@@ -133,6 +133,15 @@ open class FlipClockWidget : AppWidgetProvider() {
                 intArrayOf(R.id.day_2_cell_node_tl, R.id.day_2_cell_node_tr, R.id.day_2_cell_node_bl, R.id.day_2_cell_node_br, R.id.day_2_cell_node_ml, R.id.day_2_cell_node_mr, R.id.day_2_cell_node_center)
             )
             // めくる速さ（設定画面）：速さごとに別のレイアウト（アニメーション時間が違う）を使う
+            // ウィジェットの色テーマ（背景色, 文字色）。羽根の背景もこの背景色で塗る
+            val themes = arrayOf(
+                intArrayOf(0xFF000000.toInt(), 0xFFFFFFFF.toInt()),
+                intArrayOf(0xFFFFFFFF.toInt(), 0xFF111111.toInt()),
+                intArrayOf(0xFF0D2B5C.toInt(), 0xFFFFFFFF.toInt()),
+                intArrayOf(0xFF0B3D2E.toInt(), 0xFFFFFFFF.toInt()),
+                intArrayOf(0xFF5C0D1A.toInt(), 0xFFFFFFFF.toInt())
+            )
+            val theme = themes[prefs.getInt("widget_theme", 0).coerceIn(0, themes.size - 1)]
             val speed = prefs.getInt("flip_speed", 2).coerceIn(0, 4)
             val layoutId = if (speed == 2) R.layout.widget_clock
                 else context.resources.getIdentifier("widget_clock_s$speed", "layout", context.packageName)
@@ -162,12 +171,12 @@ open class FlipClockWidget : AppWidgetProvider() {
                 if (!dateOnly) {
                     dateDigits.forEachIndexed { index, char ->
                         val digit = char.digitToIntOrNull() ?: 0
-                        setFlippingDigit(context, views, state, "date_$index", "date_digit_$index", digit)
+                        setFlippingDigit(context, views, state, "date_$index", "date_digit_$index", digit, theme[0])
                     }
                 }
                 timeDigits.forEachIndexed { index, char ->
                     val digit = char.digitToIntOrNull() ?: 0
-                    setFlippingDigit(context, views, state, "time_$index", "time_digit_$index", digit)
+                    setFlippingDigit(context, views, state, "time_$index", "time_digit_$index", digit, theme[0])
                 }
                 if (!dateOnly) {
                     dayText.forEachIndexed { index, character ->
@@ -197,15 +206,7 @@ open class FlipClockWidget : AppWidgetProvider() {
                 }
                 if (!dateOnly && !squareLayout) views.setOnClickPendingIntent(R.id.time_flipper, app)
                 
-                // ウィジェットの色テーマ
-                val themes = arrayOf(
-                    intArrayOf(0xFF000000.toInt(), 0xFFFFFFFF.toInt()),
-                    intArrayOf(0xFFFFFFFF.toInt(), 0xFF111111.toInt()),
-                    intArrayOf(0xFF0D2B5C.toInt(), 0xFFFFFFFF.toInt()),
-                    intArrayOf(0xFF0B3D2E.toInt(), 0xFFFFFFFF.toInt()),
-                    intArrayOf(0xFF5C0D1A.toInt(), 0xFFFFFFFF.toInt())
-                )
-                val theme = themes[prefs.getInt("widget_theme", 0).coerceIn(0, themes.size - 1)]
+                // ウィジェットの色テーマ（定義は上）
                 views.setInt(R.id.widget_root, "setBackgroundColor", theme[0])
                 // 日付は6桁（年月日）ある。パネルの背景はレイアウト側で透明にしてあり、
                 // めくる羽根（ft0/fb0/fb1）だけテーマ色で塗って裏側を隠す。
@@ -254,7 +255,8 @@ open class FlipClockWidget : AppWidgetProvider() {
             state: android.content.SharedPreferences,
             key: String,
             prefix: String,
-            digit: Int
+            digit: Int,
+            panel: Int
         ) {
             val storedValue = if (state.contains("${key}_value")) state.getInt("${key}_value", -1) else -1
             val nowMs = SystemClock.elapsedRealtime()
@@ -267,7 +269,6 @@ open class FlipClockWidget : AppWidgetProvider() {
             val ft1 = idOf(context, "${prefix}_ft1")
             val fb0 = idOf(context, "${prefix}_fb0")
             val fb1 = idOf(context, "${prefix}_fb1")
-            val panel = context.getColor(if (prefix.startsWith("date")) R.color.widget_date_panel else R.color.widget_time_panel)
             val family = if (prefix.startsWith("date")) "seg7d" else "seg7"
             val newTop = halfDrawable(context, family, digit, "t")
             val newBottom = halfDrawable(context, family, digit, "b")
@@ -285,7 +286,10 @@ open class FlipClockWidget : AppWidgetProvider() {
                 views.setDisplayedChild(ft, 1)
                 // 新しい下半分は、上半分が畳み終わってから降りてくる
                 views.setImageViewResource(fb0, oldBottom)
+                views.setInt(fb0, "setBackgroundColor", 0)
                 views.setImageViewResource(fb1, newBottom)
+                // 降りてくる新しい下半分の羽根もテーマ色で塗って、古い下半分を隠す
+                views.setInt(fb1, "setBackgroundColor", panel)
                 views.setDisplayedChild(fb, 0)
                 views.setDisplayedChild(fb, 1)
                 state.edit().putInt("${key}_value", digit).putLong("${key}_at", nowMs).apply()
@@ -300,7 +304,9 @@ open class FlipClockWidget : AppWidgetProvider() {
                 views.setImageViewResource(ft1, R.drawable.glyph_blank)
                 views.setInt(ft1, "setBackgroundColor", 0)
                 views.setImageViewResource(fb0, newBottom)
+                views.setInt(fb0, "setBackgroundColor", 0)
                 views.setImageViewResource(fb1, newBottom)
+                views.setInt(fb1, "setBackgroundColor", 0)
                 if (storedValue < 0) state.edit().putInt("${key}_value", digit).apply()
             }
         }
