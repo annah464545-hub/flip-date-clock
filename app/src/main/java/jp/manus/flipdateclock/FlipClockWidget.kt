@@ -37,7 +37,8 @@ open class FlipClockWidget : AppWidgetProvider() {
         if (action == Intent.ACTION_TIME_TICK || action == Intent.ACTION_TIME_CHANGED ||
             action == Intent.ACTION_DATE_CHANGED || action == Intent.ACTION_TIMEZONE_CHANGED ||
             action == Intent.ACTION_BOOT_COMPLETED || action == Intent.ACTION_MY_PACKAGE_REPLACED ||
-            action == ACTION_REFRESH || action == ACTION_WATCHDOG) {
+            action == ACTION_REFRESH || action == ACTION_WATCHDOG ||
+            action == Intent.ACTION_USER_PRESENT || action == Intent.ACTION_SCREEN_ON) {
             if (action == Intent.ACTION_BOOT_COMPLETED || action == Intent.ACTION_MY_PACKAGE_REPLACED) {
                 KeepAliveService.startIfEnabled(context)
             }
