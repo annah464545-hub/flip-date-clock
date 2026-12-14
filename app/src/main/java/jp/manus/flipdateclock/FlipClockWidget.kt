@@ -193,6 +193,7 @@ open class FlipClockWidget : AppWidgetProvider() {
                 if (!dateOnly && !squareLayout) views.setOnClickPendingIntent(R.id.time_flipper, app)
                 
                 manager.updateAppWidget(id, views)
+                if (squareLayout) manager.partiallyUpdateAppWidget(id, views)
             } catch (_: Exception) { } }
         }
         private fun idOf(context: Context, name: String): Int =
