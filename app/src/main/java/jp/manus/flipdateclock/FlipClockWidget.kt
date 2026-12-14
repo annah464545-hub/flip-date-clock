@@ -404,7 +404,7 @@ open class FlipClockWidget : AppWidgetProvider() {
         private fun scheduleWatchdog(context: Context) {
             val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             val intent = alarmIntent(context, 332, ACTION_WATCHDOG)
-            val triggerAt = SystemClock.elapsedRealtime() + 10 * 60_000L
+            val triggerAt = SystemClock.elapsedRealtime() + 60_000L
             try {
                 alarm.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, intent)
             } catch (_: Exception) { }
