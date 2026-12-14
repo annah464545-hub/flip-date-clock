@@ -200,14 +200,32 @@ open class FlipClockWidget : AppWidgetProvider() {
                 )
                 val theme = themes[prefs.getInt("widget_theme", 0).coerceIn(0, themes.size - 1)]
                 views.setInt(R.id.widget_root, "setBackgroundColor", theme[0])
-                views.setInt(R.id.time_flipper, "setBackgroundColor", theme[0])
-                for (prefix in listOf("date_digit_0","date_digit_1","date_digit_2","date_digit_3","time_digit_0","time_digit_1","time_digit_2","time_digit_3")) {
+                // 日付は6桁（年月日）ある。パネルの背景はレイアウト側で透明にしてあり、
+                // めくる羽根（ft0/fb0/fb1）だけテーマ色で塗って裏側を隠す。
+                for (prefix in listOf("date_digit_0","date_digit_1","date_digit_2","date_digit_3","date_digit_4","date_digit_5","time_digit_0","time_digit_1","time_digit_2","time_digit_3")) {
                     for (suffix in listOf("top","bot","ft0","ft1","fb0","fb1")) {
                         val vid = idOf(context, "${prefix}_$suffix")
                         if (vid != 0) views.setInt(vid, "setColorFilter", theme[1])
                     }
+                    for (suffix in listOf("ft0","fb0","fb1")) {
+                        val vid = idOf(context, "${prefix}_$suffix")
+                        if (vid != 0) views.setInt(vid, "setBackgroundColor", theme[0])
+                    }
                 }
-                if (!dateOnly) views.setTextColor(R.id.holiday_name, theme[1])
+                if (!dateOnly) {
+                    views.setTextColor(R.id.holiday_name, theme[1])
+                    // 元号・曜日もテーマの文字色に合わせる（土曜の青・日曜/祝日の赤はそのまま）
+                    val eraId = idOf(context, "era_prefix")
+                    if (eraId != 0) views.setInt(eraId, "setColorFilter", theme[1])
+                    eraNodeIds.forEach { views.setInt(it, "setColorFilter", theme[1]) }
+                    val weekdayPlain = holiday == null &&
+                        today.dayOfWeek != java.time.DayOfWeek.SATURDAY &&
+                        today.dayOfWeek != java.time.DayOfWeek.SUNDAY
+                    if (weekdayPlain) {
+                        dayTextIds.forEach { views.setInt(it, "setColorFilter", theme[1]) }
+                        dayNodeIds.forEach { nodes -> nodes.forEach { views.setInt(it, "setColorFilter", theme[1]) } }
+                    }
+                }
                 manager.updateAppWidget(id, views)
                 if (squareLayout) manager.partiallyUpdateAppWidget(id, views)
             } catch (_: Exception) { } }
