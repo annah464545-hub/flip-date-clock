@@ -234,7 +234,6 @@ open class FlipClockWidget : AppWidgetProvider() {
                     }
                 }
                 manager.updateAppWidget(id, views)
-                if (squareLayout) manager.partiallyUpdateAppWidget(id, views)
             } catch (_: Exception) { } }
         }
         private fun idOf(context: Context, name: String): Int =
