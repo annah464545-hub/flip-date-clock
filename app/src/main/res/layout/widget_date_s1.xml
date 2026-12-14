@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:gravity="center" android:background="@android:color/transparent"><LinearLayout android:id="@+id/time_flipper" android:paddingStart="10dp" android:paddingEnd="10dp" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:gravity="center" android:background="@android:color/transparent">
-        <FrameLayout android:id="@+id/left_zone2" android:layout_width="38dp" android:layout_height="match_parent">
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:gravity="center" android:background="@android:color/transparent"><LinearLayout android:id="@+id/time_flipper" android android android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:gravity="center" android:background="@android:color/transparent">
+        <FrameLayout android:id="@+id/left_zone2" android:layout_width="34dp" android:layout_height="match_parent">
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
                 <FrameLayout android:id="@+id/left_zone" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
                     <ImageView android:id="@+id/time_digit_0_top" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/seg7_0_t" android:tint="@color/widget_text" android:scaleType="fitEnd" />
@@ -19,7 +19,7 @@
             </LinearLayout>
             <ImageView android:layout_width="match_parent" android:layout_height="1dp" android:layout_gravity="center_vertical" android:background="@android:color/transparent" />
         </FrameLayout>
-            <FrameLayout android:id="@+id/right_zone2" android:layout_width="38dp" android:layout_height="match_parent">
+            <FrameLayout android:id="@+id/right_zone2" android:layout_width="34dp" android:layout_height="match_parent">
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
                 <FrameLayout android:id="@+id/right_zone" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
                     <ImageView android:id="@+id/time_digit_1_top" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/seg7_0_t" android:tint="@color/widget_text" android:scaleType="fitEnd" />
@@ -39,7 +39,7 @@
             <ImageView android:layout_width="match_parent" android:layout_height="1dp" android:layout_gravity="center_vertical" android:background="@android:color/transparent" />
         </FrameLayout>
             <ImageView android:layout_width="16dp" android:layout_height="match_parent" android:src="@drawable/seg14_colon" android:scaleType="fitCenter" android:tint="@color/widget_text" />
-            <FrameLayout android:layout_width="38dp" android:layout_height="match_parent">
+            <FrameLayout android:layout_width="34dp" android:layout_height="match_parent">
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
                 <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
                     <ImageView android:id="@+id/time_digit_2_top" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/seg7_0_t" android:tint="@color/widget_text" android:scaleType="fitEnd" />
@@ -58,7 +58,7 @@
             </LinearLayout>
             <ImageView android:layout_width="match_parent" android:layout_height="1dp" android:layout_gravity="center_vertical" android:background="@android:color/transparent" />
         </FrameLayout>
-            <FrameLayout android:layout_width="38dp" android:layout_height="match_parent">
+            <FrameLayout android:layout_width="34dp" android:layout_height="match_parent">
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
                 <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
                     <ImageView android:id="@+id/time_digit_3_top" android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/seg7_0_t" android:tint="@color/widget_text" android:scaleType="fitEnd" />
