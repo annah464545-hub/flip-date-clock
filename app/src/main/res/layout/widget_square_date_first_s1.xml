@@ -162,7 +162,7 @@
             <TextView ns0:id="@+id/holiday_name" ns0:layout_width="0dp" ns0:layout_height="match_parent" ns0:layout_weight="1" ns0:gravity="center_vertical" ns0:paddingStart="6dp" ns0:singleLine="true" ns0:ellipsize="end" ns0:textColor="@color/widget_accent" ns0:textSize="11sp" />
         </LinearLayout>
     </LinearLayout>
-    <LinearLayout ns0:id="@+id/time_flipper" ns0 ns0 ns0:layout_width="match_parent" ns0:layout_height="0dp" ns0:orientation="horizontal" ns0:gravity="center" ns0:background="@android:color/transparent" ns0:layout_weight="1">
+    <LinearLayout ns0:id="@+id/time_flipper" ns0:layout_width="match_parent" ns0:layout_height="0dp" ns0:orientation="horizontal" ns0:gravity="center" ns0:background="@android:color/transparent" ns0:layout_weight="1">
         <FrameLayout ns0:layout_width="34dp" ns0:layout_height="match_parent">
             <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:orientation="vertical">
                 <FrameLayout ns0:layout_width="match_parent" ns0:layout_height="0dp" ns0:layout_weight="1">
