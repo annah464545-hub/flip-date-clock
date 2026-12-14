@@ -207,6 +207,19 @@ class SettingsPanel(host: MainActivity) : Panel(host) {
             })
         }
 
+        // ---- ウィジェットの色
+        root.addView(label("ウィジェットの色", 18f, 28))
+        val themeGroup = RadioGroup(host).apply { orientation = RadioGroup.VERTICAL }
+        listOf("黒地に白", "白地に黒", "紺地に白", "深緑地に白", "えんじ地に白").forEachIndexed { index, name ->
+            themeGroup.addView(RadioButton(host).apply { id = 1031 + index; text = name })
+        }
+        themeGroup.check(1031 + prefs.getInt("widget_theme", 0).coerceIn(0, 4))
+        themeGroup.setOnCheckedChangeListener { _, checkedId ->
+            prefs.edit().putInt("widget_theme", checkedId - 1031).apply()
+            refreshWidgets()
+        }
+        root.addView(themeGroup)
+
         // ---- ウィジェットのタップ
         root.addView(label("ウィジェットのタップ", 18f, 28))
         root.addView(TextView(host).apply {

@@ -190,6 +190,24 @@ open class FlipClockWidget : AppWidgetProvider() {
                 }
                 if (!dateOnly && !squareLayout) views.setOnClickPendingIntent(R.id.time_flipper, app)
                 
+                // ウィジェットの色テーマ
+                val themes = arrayOf(
+                    intArrayOf(0xFF000000.toInt(), 0xFFFFFFFF.toInt()),
+                    intArrayOf(0xFFFFFFFF.toInt(), 0xFF111111.toInt()),
+                    intArrayOf(0xFF0D2B5C.toInt(), 0xFFFFFFFF.toInt()),
+                    intArrayOf(0xFF0B3D2E.toInt(), 0xFFFFFFFF.toInt()),
+                    intArrayOf(0xFF5C0D1A.toInt(), 0xFFFFFFFF.toInt())
+                )
+                val theme = themes[prefs.getInt("widget_theme", 0).coerceIn(0, themes.size - 1)]
+                views.setInt(R.id.widget_root, "setBackgroundColor", theme[0])
+                views.setInt(R.id.time_flipper, "setBackgroundColor", theme[0])
+                for (prefix in listOf("date_digit_0","date_digit_1","date_digit_2","date_digit_3","time_digit_0","time_digit_1","time_digit_2","time_digit_3")) {
+                    for (suffix in listOf("top","bot","ft0","ft1","fb0","fb1")) {
+                        val vid = idOf(context, "${prefix}_$suffix")
+                        if (vid != 0) views.setInt(vid, "setColorFilter", theme[1])
+                    }
+                }
+                if (!dateOnly) views.setTextColor(R.id.holiday_name, theme[1])
                 manager.updateAppWidget(id, views)
                 if (squareLayout) manager.partiallyUpdateAppWidget(id, views)
             } catch (_: Exception) { } }
