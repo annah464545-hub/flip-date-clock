@@ -210,10 +210,10 @@ class SettingsPanel(host: MainActivity) : Panel(host) {
 
         // ---- ウィジェットの色
         root.addView(label("ウィジェットの色", 18f, 28))
-        val colorNames = listOf("黒","白","紺","深緑","えんじ","茶","紫","ピンク","水色","黄緑","黄色","灰色","赤","青")
+        val colorNames = listOf("黒","白","紺","深緑","えんじ","茶","紫","ピンク","水色","黄緑","黄色","灰色","赤","青","パステルピンク","パステル黄緑","パステル緑","パステル黄色","パステル青")
         fun colorSpinner(title: String, key: String, def: Int, excludeRedBlue: Boolean, conflictKey: String?) {
             root.addView(label(title, 15f, 12))
-            val indices = colorNames.indices.filter { !(excludeRedBlue && it >= 12) }
+            val indices = colorNames.indices.filter { !(excludeRedBlue && (it == 12 || it == 13 || it == 18)) }
             val spinner = Spinner(host)
             spinner.adapter = ArrayAdapter(host, android.R.layout.simple_spinner_dropdown_item, indices.map { colorNames[it] })
             spinner.setSelection(indices.indexOf(prefs.getInt(key, def)).coerceAtLeast(0))
