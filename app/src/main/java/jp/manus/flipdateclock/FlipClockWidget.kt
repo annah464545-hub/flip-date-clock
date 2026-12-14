@@ -163,6 +163,7 @@ open class FlipClockWidget : AppWidgetProvider() {
                     else -> layoutId
                 }
                 val views = RemoteViews(context.packageName, chosenLayout)
+                val flippedPrefixes = mutableListOf<String>()
                 val state = context.getSharedPreferences("widget_state_$id", Context.MODE_PRIVATE)
                 if (!dateOnly) {
                     views.setImageViewResource(R.id.era_prefix, glyph14Resource(eraPrefix.first()))
@@ -171,12 +172,12 @@ open class FlipClockWidget : AppWidgetProvider() {
                 if (!dateOnly) {
                     dateDigits.forEachIndexed { index, char ->
                         val digit = char.digitToIntOrNull() ?: 0
-                        setFlippingDigit(context, views, state, "date_$index", "date_digit_$index", digit, theme[0])
+                        if (setFlippingDigit(context, views, state, "date_$index", "date_digit_$index", digit, theme[0])) flippedPrefixes.add("date_digit_$index")
                     }
                 }
                 timeDigits.forEachIndexed { index, char ->
                     val digit = char.digitToIntOrNull() ?: 0
-                    setFlippingDigit(context, views, state, "time_$index", "time_digit_$index", digit, theme[0])
+                    if (setFlippingDigit(context, views, state, "time_$index", "time_digit_$index", digit, theme[0])) flippedPrefixes.add("time_digit_$index")
                 }
                 if (!dateOnly) {
                     dayText.forEachIndexed { index, character ->
@@ -231,6 +232,20 @@ open class FlipClockWidget : AppWidgetProvider() {
                     }
                 }
                 manager.updateAppWidget(id, views)
+                if (flippedPrefixes.isNotEmpty()) {
+                    // 同じ更新の中で 0→1 と切り替えるとランチャー側でまとめられてアニメーションが走らないため、
+                    // 少し遅らせて2回目の更新で羽根をめくる
+                    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                        try {
+                            val flipViews = RemoteViews(context.packageName, chosenLayout)
+                            flippedPrefixes.forEach { prefix ->
+                                flipViews.setDisplayedChild(idOf(context, "${prefix}_ft"), 1)
+                                flipViews.setDisplayedChild(idOf(context, "${prefix}_fb"), 1)
+                            }
+                            manager.partiallyUpdateAppWidget(id, flipViews)
+                        } catch (_: Exception) { }
+                    }, 80)
+                }
             } catch (_: Exception) { } }
         }
         private fun idOf(context: Context, name: String): Int =
@@ -283,7 +298,6 @@ open class FlipClockWidget : AppWidgetProvider() {
                 views.setImageViewResource(ft1, R.drawable.glyph_blank)
                 views.setInt(ft1, "setBackgroundColor", 0)
                 views.setDisplayedChild(ft, 0)
-                views.setDisplayedChild(ft, 1)
                 // 新しい下半分は、上半分が畳み終わってから降りてくる
                 views.setImageViewResource(fb0, oldBottom)
                 views.setInt(fb0, "setBackgroundColor", 0)
@@ -291,8 +305,8 @@ open class FlipClockWidget : AppWidgetProvider() {
                 // 降りてくる新しい下半分の羽根もテーマ色で塗って、古い下半分を隠す
                 views.setInt(fb1, "setBackgroundColor", panel)
                 views.setDisplayedChild(fb, 0)
-                views.setDisplayedChild(fb, 1)
                 state.edit().putInt("${key}_value", digit).putLong("${key}_at", nowMs).apply()
+                return true
             } else if (nowMs - flippedAt in 0..FLIP_GUARD_MS) {
                 // めくっている最中に別の更新が来ても、動きを壊さないよう何も送らない
             } else {
@@ -309,6 +323,7 @@ open class FlipClockWidget : AppWidgetProvider() {
                 views.setInt(fb1, "setBackgroundColor", 0)
                 if (storedValue < 0) state.edit().putInt("${key}_value", digit).apply()
             }
+            return false
         }
 
         private fun glyph14Resource(character: Char): Int = when (character.uppercaseChar()) {
