@@ -140,10 +140,17 @@ open class FlipClockWidget : AppWidgetProvider() {
                 val provider = manager.getAppWidgetInfo(id)?.provider?.className.orEmpty()
                 val squareLayout = provider.endsWith("SquareClockWidget")
                 val dateOnly = provider.endsWith("DateOnlyWidget")
+                // 2×2・時刻（2×1）も、めくる速さごとのレイアウトを使う（速さ2は通常レイアウト）
+                fun speedLayout(baseName: String, baseId: Int): Int =
+                    if (speed == 2) baseId
+                    else context.resources.getIdentifier("${baseName}_s$speed", "layout", context.packageName)
+                        .takeIf { it != 0 } ?: baseId
                 val chosenLayout = when {
-                    squareLayout && prefs.getBoolean("square_date_first", true) -> R.layout.widget_square_date_first
-                    squareLayout -> R.layout.widget_square_time_first
-                    dateOnly -> R.layout.widget_date
+                    squareLayout && prefs.getBoolean("square_date_first", true) ->
+                        speedLayout("widget_square_date_first", R.layout.widget_square_date_first)
+                    squareLayout ->
+                        speedLayout("widget_square_time_first", R.layout.widget_square_time_first)
+                    dateOnly -> speedLayout("widget_date", R.layout.widget_date)
                     else -> layoutId
                 }
                 val views = RemoteViews(context.packageName, chosenLayout)
