@@ -221,6 +221,12 @@ open class FlipClockWidget : AppWidgetProvider() {
                         if (vid != 0) views.setInt(vid, "setColorFilter", timeText)
                     }
                 }
+                val colonId = idOf(context, "colon")
+                if (colonId != 0) views.setInt(colonId, "setColorFilter", timeText)
+                for (i in 0..1) {
+                    val slashId = idOf(context, "slash_$i")
+                    if (slashId != 0) views.setInt(slashId, "setColorFilter", dateText)
+                }
                 if (!dateOnly) {
                     views.setTextColor(R.id.holiday_name, dateText)
                     // 元号・曜日もテーマの文字色に合わせる（土曜の青・日曜/祝日の赤はそのまま）

@@ -49,7 +49,7 @@
             </LinearLayout>
             <ImageView ns0:layout_width="match_parent" ns0:layout_height="1dp" ns0:layout_gravity="center_vertical" ns0:background="@android:color/transparent" />
         </FrameLayout>
-            <ImageView ns0:layout_width="14dp" ns0:layout_height="24dp" ns0:src="@drawable/seg14_slash" ns0:scaleType="fitXY" ns0:tint="@color/widget_text" />
+            <ImageView ns0:layout_width="14dp" ns0:layout_height="24dp" ns0:id="@+id/slash_0" ns0:src="@drawable/seg14_slash" ns0:scaleType="fitXY" ns0:tint="@color/widget_text" />
             <FrameLayout ns0:layout_width="18dp" ns0:layout_height="24dp">
             <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:orientation="vertical">
                 <FrameLayout ns0:layout_width="match_parent" ns0:layout_height="0dp" ns0:layout_weight="1">
@@ -88,7 +88,7 @@
             </LinearLayout>
             <ImageView ns0:layout_width="match_parent" ns0:layout_height="1dp" ns0:layout_gravity="center_vertical" ns0:background="@android:color/transparent" />
         </FrameLayout>
-            <ImageView ns0:layout_width="14dp" ns0:layout_height="24dp" ns0:src="@drawable/seg14_slash" ns0:scaleType="fitXY" ns0:tint="@color/widget_text" />
+            <ImageView ns0:layout_width="14dp" ns0:layout_height="24dp" ns0:id="@+id/slash_1" ns0:src="@drawable/seg14_slash" ns0:scaleType="fitXY" ns0:tint="@color/widget_text" />
             <FrameLayout ns0:layout_width="18dp" ns0:layout_height="24dp">
             <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:orientation="vertical">
                 <FrameLayout ns0:layout_width="match_parent" ns0:layout_height="0dp" ns0:layout_weight="1">
@@ -201,7 +201,7 @@
             </LinearLayout>
             <ImageView ns0:layout_width="match_parent" ns0:layout_height="1dp" ns0:layout_gravity="center_vertical" ns0:background="@android:color/transparent" />
         </FrameLayout>
-            <ImageView ns0:layout_width="16dp" ns0:layout_height="match_parent" ns0:src="@drawable/seg14_colon" ns0:scaleType="fitCenter" ns0:tint="@color/widget_text" />
+            <ImageView ns0:layout_width="16dp" ns0:layout_height="match_parent" ns0:id="@+id/colon" ns0:src="@drawable/seg14_colon" ns0:scaleType="fitCenter" ns0:tint="@color/widget_text" />
             <FrameLayout ns0:layout_width="34dp" ns0:layout_height="match_parent">
             <LinearLayout ns0:layout_width="match_parent" ns0:layout_height="match_parent" ns0:orientation="vertical">
                 <FrameLayout ns0:layout_width="match_parent" ns0:layout_height="0dp" ns0:layout_weight="1">

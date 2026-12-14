@@ -38,7 +38,7 @@
             </LinearLayout>
             <ImageView android:layout_width="match_parent" android:layout_height="1dp" android:layout_gravity="center_vertical" android:background="@android:color/transparent" />
         </FrameLayout>
-            <ImageView android:layout_width="16dp" android:layout_height="match_parent" android:src="@drawable/seg14_colon" android:scaleType="fitCenter" android:tint="@color/widget_text" />
+            <ImageView android:layout_width="16dp" android:layout_height="match_parent" android:id="@+id/colon" android:src="@drawable/seg14_colon" android:scaleType="fitCenter" android:tint="@color/widget_text" />
             <FrameLayout android:layout_width="34dp" android:layout_height="match_parent">
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
                 <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
