@@ -207,7 +207,7 @@ open class FlipClockWidget : AppWidgetProvider() {
                         val vid = idOf(context, "${prefix}_$suffix")
                         if (vid != 0) views.setInt(vid, "setColorFilter", theme[1])
                     }
-                    for (suffix in listOf("ft0","fb0","fb1")) {
+                    for (suffix in listOf("ft0","fb0")) {
                         val vid = idOf(context, "${prefix}_$suffix")
                         if (vid != 0) views.setInt(vid, "setBackgroundColor", theme[0])
                     }
