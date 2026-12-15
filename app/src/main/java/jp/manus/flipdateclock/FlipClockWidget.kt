@@ -135,10 +135,10 @@ open class FlipClockWidget : AppWidgetProvider() {
             )
             // めくる速さ（設定画面）：速さごとに別のレイアウト（アニメーション時間が違う）を使う
             // ウィジェットの色テーマ（背景色, 文字色）。羽根の背景もこの背景色で塗る
-            val palette = intArrayOf(0xFF000000.toInt(),0xFFFFFFFF.toInt(),0xFF0D2B5C.toInt(),0xFF0B3D2E.toInt(),0xFF5C0D1A.toInt(),0xFF5C3A0D.toInt(),0xFF3A0D5C.toInt(),0xFFD6336C.toInt(),0xFF4DB8E8.toInt(),0xFF7AC74F.toInt(),0xFFF2C500.toInt(),0xFF808080.toInt(),0xFFD32F2F.toInt(),0xFF1565C0.toInt(),0xFFF8BBD0.toInt(),0xFFC5E1A5.toInt(),0xFFA5D6A7.toInt(),0xFFFFF59D.toInt(),0xFF90CAF9.toInt())
+            val palette = intArrayOf(0xFF000000.toInt(),0xFF404040.toInt(),0xFF808080.toInt(),0xFFFFFFFF.toInt(),0xFF0D2B5C.toInt(),0xFF1565C0.toInt(),0xFF4DB8E8.toInt(),0xFF90CAF9.toInt(),0xFF6A1B9A.toInt(),0xFFCE93D8.toInt(),0xFF5C0D1A.toInt(),0xFFD32F2F.toInt(),0xFFD6336C.toInt(),0xFFF8BBD0.toInt(),0xFF2E7D32.toInt(),0xFF7AC74F.toInt(),0xFFA5D6A7.toInt(),0xFFF2C500.toInt(),0xFFFFF59D.toInt())
             fun colorPref(key:String, def:Int)=palette[prefs.getInt(key,def).coerceIn(0,palette.size-1)]
-            val timeText=colorPref("color_time_text",1); val dateText=colorPref("color_date_text",1); val weekdayText=colorPref("color_weekday_text",1)
-            val timeBg=colorPref("color_time_bg",2); val dateBg=colorPref("color_date_bg",2)
+            val timeText=colorPref("color_time_text",3); val dateText=colorPref("color_date_text",3); val weekdayText=colorPref("color_weekday_text",3)
+            val timeBg=colorPref("color_time_bg",4); val dateBg=colorPref("color_date_bg",4)
             val speed = prefs.getInt("flip_speed", 2).coerceIn(0, 4)
             val layoutId = if (speed == 2) R.layout.widget_clock
                 else context.resources.getIdentifier("widget_clock_s$speed", "layout", context.packageName)
